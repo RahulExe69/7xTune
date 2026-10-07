@@ -167,7 +167,7 @@ private fun coldStartSong(item: SongItem): Song =
         ),
         artists = item.artists.map { artist ->
             ArtistEntity(
-                id = artist.id,
+                id = artist.id ?: artist.name,
                 name = artist.name,
             )
         },
