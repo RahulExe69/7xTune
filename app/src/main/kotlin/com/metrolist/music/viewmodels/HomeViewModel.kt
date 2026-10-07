@@ -51,6 +51,12 @@ import com.metrolist.music.utils.get
 import com.metrolist.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +69,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -79,16 +84,6 @@ data class CommunityPlaylistItem(
     val playlist: PlaylistItem,
     val songs: List<SongItem>
 )
-
-internal fun buildSpeedDialItems(
-    pinned: List<YTItem>,
-    keepListening: List<YTItem>,
-    quickPicks: List<YTItem>,
-    home: List<YTItem>,
-): List<YTItem> =
-    (pinned + keepListening + quickPicks + home)
-        .distinctBy { it.id }
-        .take(27)
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -108,7 +103,7 @@ class HomeViewModel @Inject constructor(
     }.distinctUntilChanged()
 
     private val quickPicksLoader = QuickPicksLoader<Song> { it.id }
-    val quickPicks: StateFlow<List<Song>?> = quickPicksLoader.items
+    val quickPicksState = quickPicksLoader.state
     val dailyDiscover = MutableStateFlow<List<DailyDiscoverItem>?>(null)
     val forgottenFavorites = MutableStateFlow<List<Song>?>(null)
     val keepListening = MutableStateFlow<List<LocalItem>?>(null)
@@ -129,62 +124,50 @@ class HomeViewModel @Inject constructor(
 
     val pinnedSpeedDialItems: StateFlow<List<SpeedDialItem>> =
         database.speedDialDao.getAll()
-            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+            .catch { error ->
+                if (error is CancellationException) throw error
+                reportException(error)
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val speedDialItems: StateFlow<List<YTItem>> =
-        combine(
-            database.speedDialDao.getAll(),
-            keepListening,
-            quickPicks,
-            homePage,
-        ) { pinned, keepListening, quick, home ->
-            buildSpeedDialItems(
-                pinned = pinned.map { it.toYTItem() },
-                keepListening =
-                    keepListening.orEmpty().mapNotNull { item ->
-                        when (item) {
-                            is Song ->
-                                SongItem(
-                                    id = item.id,
-                                    title = item.title,
-                                    artists = item.artists.map { Artist(name = it.name, id = it.id) },
-                                    thumbnail = item.thumbnailUrl ?: "",
-                                )
+    private val speedDialLoader = ShelfLoader<YTItem> { it.id }
+    val speedDialState: StateFlow<ShelfState<YTItem>> =
+        combine(pinnedSpeedDialItems, speedDialLoader.state) { pinned, recommendations ->
+            speedDialState(pinned.map { it.toYTItem() }, recommendations)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, ShelfState())
 
-                            is Album ->
-                                AlbumItem(
-                                    browseId = item.id,
-                                    playlistId = item.album.playlistId ?: "",
-                                    title = item.title,
-                                    artists = item.artists.map { Artist(name = it.name, id = it.id) },
-                                    year = item.album.year,
-                                    thumbnail = item.thumbnailUrl ?: "",
-                                )
+    private fun Song.toSpeedDialItem() = SongItem(
+        id = id,
+        title = title,
+        artists = artists.map { Artist(name = it.name, id = it.id) },
+        thumbnail = thumbnailUrl.orEmpty(),
+        explicit = song.explicit,
+    )
 
-                            is com.metrolist.music.db.entities.Artist ->
-                                ArtistItem(
-                                    id = item.id,
-                                    title = item.title,
-                                    thumbnail = item.thumbnailUrl,
-                                    shuffleEndpoint = null,
-                                    radioEndpoint = null,
-                                )
-
-                            else -> null
-                        }
-                    },
-                quickPicks =
-                    quick.orEmpty().map { song ->
-                        SongItem(
-                            id = song.id,
-                            title = song.title,
-                            artists = song.artists.map { Artist(name = it.name, id = it.id) },
-                            thumbnail = song.thumbnailUrl ?: "",
-                        )
-                    },
-                home = home?.sections.orEmpty().flatMap { it.items },
-            )
-        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    private suspend fun getSpeedDial() = speedDialLoader.load {
+        val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+        val from = LocalDateTime.now().minusWeeks(2)
+        val recent = database.recentlyPlayedSongs().first().filterVideoSongs(hideVideoSongs)
+        val frequent = database.mostPlayedSongs(from, limit = 9).first().filterVideoSongs(hideVideoSongs)
+        val albums = database.mostPlayedAlbums(from, limit = 6).first()
+        val favorites = database.likedSongsByCreateDateDesc(limit = 9, offset = 0).filterVideoSongs(hideVideoSongs)
+        buildSpeedDialItems(
+            pinned = emptyList(),
+            recent = recent.map { it.toSpeedDialItem() },
+            frequent = frequent.map { it.toSpeedDialItem() },
+            resume = albums.map { album ->
+                AlbumItem(
+                    browseId = album.id,
+                    playlistId = album.album.playlistId.orEmpty(),
+                    title = album.title,
+                    artists = album.artists.map { Artist(name = it.name, id = it.id) },
+                    year = album.album.year,
+                    thumbnail = album.thumbnailUrl.orEmpty(),
+                )
+            },
+            favorites = favorites.map { it.toSpeedDialItem() },
+        )
+    }
 
     suspend fun getRandomItem(): YTItem? {
         try {
@@ -195,7 +178,7 @@ class HomeViewModel @Inject constructor(
             val userSongs = mutableListOf<YTItem>()
             val otherSources = mutableListOf<YTItem>()
 
-            quickPicks.value?.let { songs ->
+            quickPicksState.value.items.let { songs ->
                 userSongs.addAll(songs.map { song ->
                     SongItem(
                         id = song.id,
@@ -330,7 +313,10 @@ class HomeViewModel @Inject constructor(
                     coroutineScope {
                         val relatedSongs = async(Dispatchers.IO) { database.quickPicks().first().filterVideoSongs(hideVideoSongs) }
                         val forgotten = async(Dispatchers.IO) { database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).take(8) }
-                        relatedSongs.await() + forgotten.await()
+                        (relatedSongs.await() + forgotten.await()).ifEmpty {
+                            database.recentlyPlayedSongs().first().filterVideoSongs(hideVideoSongs)
+                                .ifEmpty { database.likedSongsByCreateDateDesc(20, 0).filterVideoSongs(hideVideoSongs) }
+                        }
                     }
                 },
                 similar = {
@@ -365,7 +351,7 @@ class HomeViewModel @Inject constructor(
                     if (song != null && database.hasRelatedSongs(song.id)) {
                         database.getRelatedSongs(song.id).first().filterVideoSongs(hideVideoSongs)
                     } else {
-                        emptyList()
+                        listOfNotNull(song).filterVideoSongs(hideVideoSongs)
                     }
                 },
                 similar = { emptyList() },
@@ -448,6 +434,16 @@ class HomeViewModel @Inject constructor(
         communityPlaylists.value = playlists.shuffled()
     }
 
+    private suspend fun loadSection(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            reportException(e)
+        }
+    }
+
     private suspend fun load() {
         isLoading.value = true
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
@@ -457,15 +453,16 @@ class HomeViewModel @Inject constructor(
 
         // Phase 1: Load essential sections in parallel — local DB (fast) + YouTube home page.
         // isLoading is set to false as soon as all Phase 1 tasks complete so the UI appears quickly.
-        coroutineScope {
-            launch(Dispatchers.IO) { getQuickPicks() }
+        supervisorScope {
+            launch(Dispatchers.IO) { loadSection { getQuickPicks() } }
+            launch(Dispatchers.IO) { loadSection { getSpeedDial() } }
 
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.IO) { loadSection {
                 forgottenFavorites.value = database.forgottenFavorites().first()
                     .filterVideoSongs(hideVideoSongs).shuffled().take(20)
-            }
+            } }
 
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.IO) { loadSection {
                 val songs = database.mostPlayedSongs(fromTimeStamp = fromTimeStamp, limit = 15, offset = 5, toTimeStamp = LocalDateTime.now()).first()
                     .filterVideoSongs(hideVideoSongs).shuffled().take(10)
                 val albums = database.mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2).first()
@@ -473,10 +470,11 @@ class HomeViewModel @Inject constructor(
                 val artists = database.mostPlayedArtists(fromTimeStamp).first()
                     .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }.shuffled().take(5)
                 keepListening.value = (songs + albums + artists).shuffled()
-            }
+            } }
 
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.IO) { loadSection {
                 YouTube.home().onSuccess { page ->
+                    currentCoroutineContext().ensureActive()
                     homePage.value = page.copy(
                         sections = page.sections.mapNotNull { section ->
                             val filtered = section.items
@@ -488,15 +486,15 @@ class HomeViewModel @Inject constructor(
                         }
                     )
                 }.onFailure { reportException(it) }
-            }
+            } }
 
             if (YouTube.cookie != null) {
-                launch(Dispatchers.IO) { loadAccountInfo() }
-                launch(Dispatchers.IO) { loadAccountPlaylists() }
+                launch(Dispatchers.IO) { loadSection { loadAccountInfo() } }
+                launch(Dispatchers.IO) { loadSection { loadAccountPlaylists() } }
             }
         }
 
-        allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
+        allLocalItems.value = (quickPicksState.value.items + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
             .filter { it is Song || it is Album }
         isLoading.value = false
 
@@ -694,33 +692,48 @@ class HomeViewModel @Inject constructor(
     private fun <T : Any> List<T>.filterOutNulls(): List<T> =
         (this as List<T?>).filterNotNull()
 
+    private var homeLoadJob: Job? = null
+
     fun refresh() {
-        if (isRefreshing.value) return
-        isRefreshing.value = true
-        viewModelScope.launch(Dispatchers.IO) {
-            // If a chip is selected, reload the chip's content instead of the default home
-            val currentChip = selectedChip.value
-            if (currentChip != null) {
-                val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-                val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-                val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
-                val nextSections = YouTube.home(params = currentChip.endpoint?.params).getOrNull()
-                if (nextSections != null) {
-                    homePage.value = nextSections.copy(
-                        chips = homePage.value?.chips,
-                        sections = nextSections.sections.mapNotNull { section ->
-                            section.copy(items = section.items.filterOutNulls().filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts))
+        viewModelScope.launch { startHomeLoad(refreshing = true) }
+        viewModelScope.launch(Dispatchers.IO) { syncUtils.tryAutoSync() }
+    }
+
+    private fun startHomeLoad(refreshing: Boolean) {
+        homeLoadJob?.cancel()
+        isRefreshing.value = refreshing
+        homeLoadJob = viewModelScope.launch {
+            try {
+                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    loadSection {
+                        val cookie = context.dataStore.data.first()[InnerTubeCookieKey]
+                        if (!cookie.isNullOrEmpty()) YouTube.cookie = cookie
+                        val chip = selectedChip.value
+                        if (chip == null) {
+                            load()
+                        } else {
+                            val page = YouTube.home(params = chip.endpoint?.params).getOrThrow()
+                            currentCoroutineContext().ensureActive()
+                            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+                            val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+                            val hideShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+                            homePage.value = page.copy(
+                                chips = homePage.value?.chips,
+                                sections = page.sections.map { section ->
+                                    section.copy(items = section.items.filterOutNulls()
+                                        .filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                                        .filterYoutubeShorts(hideShorts))
+                                },
+                            )
                         }
-                    )
+                    }
                 }
-            } else {
-                load()
+            } finally {
+                if (homeLoadJob == currentCoroutineContext()[Job]) {
+                    isRefreshing.value = false
+                    isLoading.value = false
+                }
             }
-            isRefreshing.value = false
-        }
-        // Run sync when user manually refreshes
-        viewModelScope.launch(Dispatchers.IO) {
-            syncUtils.tryAutoSync()
         }
     }
 
@@ -801,23 +814,7 @@ class HomeViewModel @Inject constructor(
 
     fun loadHomeData() {
         if (isHomeDataLoaded) return
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val cookie = context.dataStore.data
-                    .map { it[InnerTubeCookieKey] }
-                    .distinctUntilChanged()
-                    .first()
-
-                if (!cookie.isNullOrEmpty()) {
-                    YouTube.cookie = cookie
-                }
-
-                isHomeDataLoaded = true
-                load()
-            } catch (e: Exception) {
-                isHomeDataLoaded = false
-                Timber.e(e, "Failed to load home data")
-            }
-        }
+        isHomeDataLoaded = true
+        startHomeLoad(refreshing = false)
     }
 }
