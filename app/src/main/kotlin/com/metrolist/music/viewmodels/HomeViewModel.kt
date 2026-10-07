@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -335,28 +336,27 @@ class HomeViewModel @Inject constructor(
                 similar = {
                     // Get similar songs from YouTube based on recent listening
                     val recentSong = database.latestEvent().first()?.song
-                    val ytSimilarSongs = java.util.Collections.synchronizedList(mutableListOf<Song>())
+                    val ytSimilarSongs = mutableListOf<Song>()
 
                     if (recentSong != null) {
                         val endpoint = YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint
                         if (endpoint != null) {
                             YouTube.related(endpoint).onSuccess { page ->
-                                // Convert YouTube songs to local Song format if they exist in database
-                                coroutineScope {
+                                // Run local lookups concurrently while preserving YouTube's result order.
+                                val localSongs = coroutineScope {
                                     page.songs.take(10).map { ytSong ->
-                                        launch(Dispatchers.IO) {
-                                            database.song(ytSong.id).first()?.let { localSong ->
-                                                if (!hideVideoSongs || !localSong.song.isVideo) {
-                                                    ytSimilarSongs.add(localSong)
-                                                }
+                                        async(Dispatchers.IO) {
+                                            database.song(ytSong.id).first()?.takeIf { localSong ->
+                                                !hideVideoSongs || !localSong.song.isVideo
                                             }
                                         }
-                                    }.forEach { it.join() }
+                                    }.awaitAll().filterNotNull()
                                 }
+                                ytSimilarSongs.addAll(localSongs)
                             }
                         }
                     }
-                    ytSimilarSongs.toList()
+                    ytSimilarSongs
                 },
             )
             QuickPicks.LAST_LISTEN -> quickPicksLoader.load(
