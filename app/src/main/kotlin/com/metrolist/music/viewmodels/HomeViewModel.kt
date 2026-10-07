@@ -679,6 +679,8 @@ class HomeViewModel @Inject constructor(
             }
         }
 
+        bootstrapColdStartRecommendations()
+
         allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
             .filter { it is Song || it is Album }
         isLoading.value = false
