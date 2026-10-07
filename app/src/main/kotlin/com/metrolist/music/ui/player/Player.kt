@@ -128,6 +128,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import androidx.palette.graphics.Palette
+import com.metrolist.innertube.YouTube
+import com.metrolist.innertube.models.WatchEndpoint
+import com.metrolist.innertube.pages.RelatedPage
 import com.metrolist.music.LocalNavController
 import coil3.compose.AsyncImage
 import coil3.imageLoader
@@ -162,6 +165,7 @@ import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.togglePlayPause
 import com.metrolist.music.extensions.toggleRepeatMode
+import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.listentogether.RoomRole
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.BottomSheet
@@ -200,6 +204,12 @@ import com.metrolist.music.constants.SleepTimerFadeOutKey
 import com.metrolist.music.constants.SleepTimerStopAfterCurrentSongKey
 
 
+private enum class PlayerTab {
+    UP_NEXT,
+    LYRICS,
+    RELATED,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetPlayer(
@@ -228,6 +238,27 @@ fun BottomSheetPlayer(
 
     var showInlineLyrics by rememberSaveable {
         mutableStateOf(false)
+    }
+    var playerTab by rememberSaveable {
+        mutableStateOf(PlayerTab.UP_NEXT)
+    }
+    var relatedPage by remember(mediaMetadata?.id) {
+        mutableStateOf<RelatedPage?>(null)
+    }
+
+    LaunchedEffect(mediaMetadata?.id) {
+        playerTab = PlayerTab.UP_NEXT
+        showInlineLyrics = false
+        relatedPage = null
+        val videoId = mediaMetadata?.id
+        if (videoId != null) {
+            withContext(Dispatchers.IO) {
+                val endpoint = YouTube.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
+                if (endpoint != null) {
+                    relatedPage = YouTube.related(endpoint).getOrNull()
+                }
+            }
+        }
     }
 
     var isFullScreen by rememberSaveable {
@@ -1971,26 +2002,109 @@ fun BottomSheetPlayer(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = shrinkVertically(shrinkTowards = Alignment.Top) + slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         ) {
-            Queue(
-                state = queueSheetState,
-                playerBottomSheetState = state,
-                background =
-                    if (useBlackBackground) {
-                        Color.Black
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                PlayerTabRow(
+                    selectedTab = playerTab,
+                    onTabSelected = {
+                        playerTab = it
+                        showInlineLyrics = it == PlayerTab.LYRICS
                     },
-                onBackgroundColor = onBackgroundColor,
-                TextBackgroundColor = TextBackgroundColor,
-                textButtonColor = textButtonColor,
-                iconButtonColor = iconButtonColor,
-                pureBlack = pureBlack,
-                showInlineLyrics = showInlineLyrics,
-                playerBackground = playerBackground,
-                onToggleLyrics = {
-                    showInlineLyrics = !showInlineLyrics
-                },
-            )
+                )
+
+                when (playerTab) {
+                    PlayerTab.UP_NEXT -> {
+                        Queue(
+                            state = queueSheetState,
+                            playerBottomSheetState = state,
+                            background =
+                                if (useBlackBackground) {
+                                    Color.Black
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                            onBackgroundColor = onBackgroundColor,
+                            TextBackgroundColor = TextBackgroundColor,
+                            textButtonColor = textButtonColor,
+                            iconButtonColor = iconButtonColor,
+                            pureBlack = pureBlack,
+                            showInlineLyrics = showInlineLyrics,
+                            playerBackground = playerBackground,
+                            onToggleLyrics = {
+                                playerTab = PlayerTab.LYRICS
+                                showInlineLyrics = true
+                            },
+                        )
+                    }
+
+                    PlayerTab.LYRICS -> {
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    PlayerTab.RELATED -> {
+                        relatedPage?.let { page ->
+                            RelatedTab(
+                                related = page,
+                                onSongClick = { song ->
+                                    playerConnection.playQueue(
+                                        com.metrolist.music.playback.queues.ListQueue(
+                                            title = song.title,
+                                            items = listOf(song.toMediaItem()),
+                                        ),
+                                    )
+                                    playerTab = PlayerTab.UP_NEXT
+                                },
+                                onAlbumClick = { album ->
+                                    navController.navigate("album/" + album.browseId)
+                                },
+                                onArtistClick = { artist ->
+                                    navController.navigate("artist/" + artist.id)
+                                },
+                                onPlaylistClick = { playlist ->
+                                    navController.navigate("online_playlist/" + playlist.id)
+                                },
+                            )
+                        } ?: Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerTabRow(
+    selectedTab: PlayerTab,
+    onTabSelected: (PlayerTab) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayerTab.entries.forEach { tab ->
+            val selected = tab == selectedTab
+            TextButton(onClick = { onTabSelected(tab) }) {
+                Text(
+                    text =
+                        when (tab) {
+                            PlayerTab.UP_NEXT -> "UP NEXT"
+                            PlayerTab.LYRICS -> "LYRICS"
+                            PlayerTab.RELATED -> "RELATED"
+                        },
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                )
+            }
         }
     }
 }
