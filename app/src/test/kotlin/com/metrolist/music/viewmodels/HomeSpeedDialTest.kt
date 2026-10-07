@@ -6,11 +6,10 @@ import org.junit.Test
 
 class HomeSpeedDialTest {
     @Test
-    fun `quick picks are not copied into speed dial and home recommendations are ignored`() {
+    fun `quick picks are not copied into speed dial`() {
         val pinned = song("pinned")
         val familiar = song("familiar")
         val quick = song("quick")
-        val home = song("home")
 
         val result =
             buildSpeedDialItems(
@@ -20,7 +19,6 @@ class HomeSpeedDialTest {
             )
 
         assertEquals(listOf(pinned, familiar), result)
-        assertEquals(false, result.any { it.id == home.id })
     }
 
     @Test
