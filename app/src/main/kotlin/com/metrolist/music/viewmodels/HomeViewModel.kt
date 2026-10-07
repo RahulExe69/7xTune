@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -325,31 +326,37 @@ class HomeViewModel @Inject constructor(
         when (quickPicksEnum.first()) {
             QuickPicks.QUICK_PICKS -> quickPicksLoader.load(
                 local = {
-                    val relatedSongs = database.quickPicks().first().filterVideoSongs(hideVideoSongs)
-                    val forgotten = database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).take(8)
-                    relatedSongs + forgotten
+                    coroutineScope {
+                        val relatedSongs = async(Dispatchers.IO) { database.quickPicks().first().filterVideoSongs(hideVideoSongs) }
+                        val forgotten = async(Dispatchers.IO) { database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).take(8) }
+                        relatedSongs.await() + forgotten.await()
+                    }
                 },
                 similar = {
                     // Get similar songs from YouTube based on recent listening
                     val recentSong = database.latestEvent().first()?.song
-                    val ytSimilarSongs = mutableListOf<Song>()
+                    val ytSimilarSongs = java.util.Collections.synchronizedList(mutableListOf<Song>())
 
                     if (recentSong != null) {
                         val endpoint = YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint
                         if (endpoint != null) {
                             YouTube.related(endpoint).onSuccess { page ->
                                 // Convert YouTube songs to local Song format if they exist in database
-                                page.songs.take(10).forEach { ytSong ->
-                                    database.song(ytSong.id).first()?.let { localSong ->
-                                        if (!hideVideoSongs || !localSong.song.isVideo) {
-                                            ytSimilarSongs.add(localSong)
+                                coroutineScope {
+                                    page.songs.take(10).map { ytSong ->
+                                        launch(Dispatchers.IO) {
+                                            database.song(ytSong.id).first()?.let { localSong ->
+                                                if (!hideVideoSongs || !localSong.song.isVideo) {
+                                                    ytSimilarSongs.add(localSong)
+                                                }
+                                            }
                                         }
-                                    }
+                                    }.forEach { it.join() }
                                 }
                             }
                         }
                     }
-                    ytSimilarSongs
+                    ytSimilarSongs.toList()
                 },
             )
             QuickPicks.LAST_LISTEN -> quickPicksLoader.load(
