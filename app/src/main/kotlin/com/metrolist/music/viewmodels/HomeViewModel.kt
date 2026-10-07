@@ -87,7 +87,7 @@ internal fun buildSpeedDialItems(
     resume: List<YTItem>,
     favorites: List<YTItem>,
 ): List<YTItem> =
-    (pinned + recent.take(12) + frequent.take(12) + resume.take(6) + favorites.take(9))
+    (pinned + recent.take(8) + frequent.take(7) + resume.take(5) + favorites.take(6))
         .distinctBy { it.id }
         .take(27)
 
