@@ -259,9 +259,15 @@ class HomeViewModel @Inject constructor(
             ?.filterIsInstance<SongItem>()
             .orEmpty()
 
-        val quickCandidates = (dedicatedQuickPicks.ifEmpty {
-            pageItems.filterIsInstance<SongItem>()
-        }).distinctBy { it.id }
+        val hasRealQuickPicks = !quickPicks.value.isNullOrEmpty()
+        val quickCandidates =
+            if (hasRealQuickPicks) {
+                emptyList()
+            } else {
+                (dedicatedQuickPicks.ifEmpty {
+                    pageItems.filterIsInstance<SongItem>()
+                }).distinctBy { it.id }
+            }
 
         val realQuickPickIds = quickPicks.value.orEmpty().mapTo(HashSet()) { it.id }
         val speedCandidates = pageItems.filterNot { it.id in realQuickPickIds }
