@@ -29,3 +29,6 @@ jobs:
           rm -f app/src/test/kotlin/com/metrolist/music/ui/screens/QuickPicksSectionSelectionTest.kt
       - name: Run focused unit tests
         run: ./gradlew --no-daemon --console=plain :app:testGmsDebugUnitTest --tests com.metrolist.music.viewmodels.ColdStartRecommendationsTest --tests com.metrolist.music.viewmodels.HomeSpeedDialTest --tests com.metrolist.music.viewmodels.QuickPicksLoaderTest
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --console=plain assembleGmsDebug --warning-mode summary
