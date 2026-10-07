@@ -25,6 +25,8 @@ import com.metrolist.innertube.pages.ExplorePage
 import com.metrolist.innertube.pages.HomePage
 import com.metrolist.innertube.utils.completed
 import com.metrolist.music.constants.AccountNameKey
+import com.metrolist.music.constants.ColdStartQuickPicksIdsKey
+import com.metrolist.music.constants.ColdStartSpeedDialIdsKey
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.HideYoutubeShortsKey
@@ -35,6 +37,8 @@ import com.metrolist.music.constants.ShowWrappedCardKey
 import com.metrolist.music.constants.WrappedSeenKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Album
+import com.metrolist.music.db.entities.ArtistEntity
+import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.db.entities.LocalItem
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SpeedDialItem
@@ -91,6 +95,83 @@ internal fun buildSpeedDialItems(
         .distinctBy { it.id }
         .take(27)
 
+data class ColdStartRecommendationSelection(
+    val quickPicks: List<SongItem>,
+    val speedDial: List<YTItem>,
+)
+
+/** Selects one-time cold-start recommendations while keeping the two shelves disjoint. */
+internal fun selectColdStartRecommendations(
+    quickCandidates: List<SongItem>,
+    speedCandidates: List<YTItem>,
+    persistedQuickPicksIds: List<String>,
+    persistedSpeedDialIds: List<String>,
+    quickLimit: Int = 20,
+    speedLimit: Int = 27,
+    shuffle: (List<YTItem>) -> List<YTItem> = { it.shuffled() },
+): ColdStartRecommendationSelection {
+    val uniqueQuickCandidates = quickCandidates.distinctBy { it.id }
+    val quickById = uniqueQuickCandidates.associateBy { it.id }
+    val selectedQuickIds = mutableListOf<String>()
+
+    persistedQuickPicksIds.forEach { id ->
+        if (id in quickById && id !in selectedQuickIds && selectedQuickIds.size < quickLimit) {
+            selectedQuickIds += id
+        }
+    }
+
+    shuffle(uniqueQuickCandidates)
+        .map { it.id }
+        .filterNot { it in selectedQuickIds }
+        .take(quickLimit - selectedQuickIds.size)
+        .forEach { selectedQuickIds += it }
+
+    val selectedQuickIdSet = selectedQuickIds.toSet()
+    val uniqueSpeedCandidates = speedCandidates
+        .distinctBy { it.id }
+        .filterNot { it.id in selectedQuickIdSet }
+    val speedById = uniqueSpeedCandidates.associateBy { it.id }
+    val selectedSpeedIds = mutableListOf<String>()
+
+    persistedSpeedDialIds.forEach { id ->
+        if (id in speedById && id !in selectedSpeedIds && selectedSpeedIds.size < speedLimit) {
+            selectedSpeedIds += id
+        }
+    }
+
+    shuffle(uniqueSpeedCandidates)
+        .map { it.id }
+        .filterNot { it in selectedSpeedIds }
+        .take(speedLimit - selectedSpeedIds.size)
+        .forEach { selectedSpeedIds += it }
+
+    return ColdStartRecommendationSelection(
+        quickPicks = selectedQuickIds.mapNotNull(quickById::get),
+        speedDial = selectedSpeedIds.mapNotNull(speedById::get),
+    )
+}
+
+/** Converts a provider song into a local-only Song wrapper used by the existing Quick Picks UI. */
+private fun coldStartSong(item: SongItem): Song =
+    Song(
+        song = SongEntity(
+            id = item.id,
+            title = item.title,
+            duration = item.duration ?: -1,
+            thumbnailUrl = item.thumbnail,
+            albumId = item.album?.id,
+            albumName = item.album?.name ?: "",
+            explicit = item.explicit,
+            isEpisode = item.isEpisode,
+            uploadEntityId = item.uploadEntityId,
+        ),
+        artists = item.artists.map { artist ->
+            ArtistEntity(
+                id = artist.id ?: artist.name,
+                name = artist.name,
+            )
+        },
+    )
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     @ApplicationContext val context: Context,
@@ -139,6 +220,83 @@ class HomeViewModel @Inject constructor(
             listOf(item) + sessionRecentlyPlayedSpeedDial.value.filterNot { it.id == item.id }.take(11)
     }
 
+    private val coldStartSpeedDialItems = MutableStateFlow<List<YTItem>>(emptyList())
+
+    private suspend fun readColdStartIds(
+        key: androidx.datastore.preferences.core.Preferences.Key<String>,
+    ): List<String> =
+        context.dataStore.data.first()[key]
+            ?.split("\n")
+            ?.filter(String::isNotBlank)
+            .orEmpty()
+
+    private suspend fun persistColdStartIds(
+        quickPicksIds: List<String>? = null,
+        speedDialIds: List<String>? = null,
+    ) {
+        context.safeDataStoreEdit {
+            quickPicksIds?.takeIf { it.isNotEmpty() }?.let { ids ->
+                it[ColdStartQuickPicksIdsKey] = ids.joinToString("\n")
+            }
+            speedDialIds?.takeIf { it.isNotEmpty() }?.let { ids ->
+                it[ColdStartSpeedDialIdsKey] = ids.joinToString("\n")
+            }
+        }
+    }
+
+    private suspend fun bootstrapColdStartRecommendations() {
+        val sections = homePage.value?.sections.orEmpty()
+        if (sections.isEmpty()) return
+
+        val pageItems = sections
+            .flatMap { it.items }
+            .distinctBy { it.id }
+        if (pageItems.isEmpty()) return
+
+        val dedicatedQuickPicks = sections
+            .firstOrNull { it.title.equals("Quick Picks", ignoreCase = true) }
+            ?.items
+            ?.filterIsInstance<SongItem>()
+            .orEmpty()
+
+        val hasRealQuickPicks = !quickPicks.value.isNullOrEmpty()
+        val quickCandidates =
+            if (hasRealQuickPicks) {
+                emptyList()
+            } else {
+                (dedicatedQuickPicks.ifEmpty {
+                    pageItems.filterIsInstance<SongItem>()
+                }).distinctBy { it.id }
+            }
+
+        val realQuickPickIds = quickPicks.value.orEmpty().mapTo(HashSet()) { it.id }
+        val speedCandidates = pageItems.filterNot { it.id in realQuickPickIds }
+
+        val hasRealSpeedDialSource =
+            database.eventCount().first() > 0 ||
+                database.speedDialDao.getAll().first().isNotEmpty() ||
+                database.likedSongsByCreateDateAsc().first().isNotEmpty() ||
+                keepListening.value.orEmpty().isNotEmpty()
+
+        val selection = selectColdStartRecommendations(
+            quickCandidates = quickCandidates,
+            speedCandidates = speedCandidates,
+            persistedQuickPicksIds = readColdStartIds(ColdStartQuickPicksIdsKey),
+            persistedSpeedDialIds = readColdStartIds(ColdStartSpeedDialIdsKey),
+        )
+
+        if (quickPicksEnum.first() == QuickPicks.QUICK_PICKS && quickPicks.value.isNullOrEmpty()) {
+            quickPicksLoader.publishFallback(selection.quickPicks.map(::coldStartSong))
+            if (selection.quickPicks.isNotEmpty()) {
+                persistColdStartIds(quickPicksIds = selection.quickPicks.map { it.id })
+            }
+        }
+
+        if (!hasRealSpeedDialSource && selection.speedDial.isNotEmpty()) {
+            coldStartSpeedDialItems.value = selection.speedDial
+            persistColdStartIds(speedDialIds = selection.speedDial.map { it.id })
+        }
+    }
     val pinnedSpeedDialItems: StateFlow<List<SpeedDialItem>> =
         database.speedDialDao.getAll()
             .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -167,7 +325,7 @@ class HomeViewModel @Inject constructor(
             (session + persisted).distinctBy { it.id }
         }
 
-    val speedDialItems: StateFlow<List<YTItem>> =
+    private val realSpeedDialItems =
         combine(
             database.speedDialDao.getAll(),
             combinedRecentSpeedDialItems,
@@ -203,6 +361,13 @@ class HomeViewModel @Inject constructor(
                 resume = resumeItems,
                 favorites = favorites,
             )
+        }
+
+    val speedDialItems: StateFlow<List<YTItem>> =
+        combine(realSpeedDialItems, coldStartSpeedDialItems) { realItems, coldStart ->
+            (realItems + coldStart.filterNot { candidate -> realItems.any { it.id == candidate.id } })
+                .distinctBy { it.id }
+                .take(27)
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private fun songToSpeedDialItem(song: Song): YTItem =
@@ -522,6 +687,8 @@ class HomeViewModel @Inject constructor(
                 launch(Dispatchers.IO) { loadAccountPlaylists() }
             }
         }
+
+        bootstrapColdStartRecommendations()
 
         allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
             .filter { it is Song || it is Album }
