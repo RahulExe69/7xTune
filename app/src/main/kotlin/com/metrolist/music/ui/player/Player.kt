@@ -2094,9 +2094,9 @@ private fun PlayerTabRow(
                 Text(
                     text =
                         when (tab) {
-                            PlayerTab.UP_NEXT -> "UP NEXT"
-                            PlayerTab.LYRICS -> "LYRICS"
-                            PlayerTab.RELATED -> "RELATED"
+                            PlayerTab.UP_NEXT -> stringResource(R.string.up_next)
+                            PlayerTab.LYRICS -> stringResource(R.string.lyrics)
+                            PlayerTab.RELATED -> stringResource(R.string.related)
                         },
                     color =
                         if (selected) {
