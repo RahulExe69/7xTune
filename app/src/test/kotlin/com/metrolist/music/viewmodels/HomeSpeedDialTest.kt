@@ -6,19 +6,34 @@ import org.junit.Test
 
 class HomeSpeedDialTest {
     @Test
-    fun `home recommendations fill sparse speed dial without replacing pinned items`() {
+    fun `quick picks are not copied into speed dial`() {
         val pinned = song("pinned")
-        val home = song("home")
+        val familiar = song("familiar")
+        val quick = song("quick")
+
+        val result =
+            buildSpeedDialItems(
+                pinned = listOf(pinned),
+                keepListening = listOf(quick, familiar),
+                quickPicks = listOf(quick),
+            )
+
+        assertEquals(listOf(pinned, familiar), result)
+    }
+
+    @Test
+    fun `explicitly pinned item stays in speed dial even when also in quick picks`() {
+        val pinned = song("same-song")
+        val quickPickCopy = pinned.copy(title = "quick-pick-copy")
 
         val result =
             buildSpeedDialItems(
                 pinned = listOf(pinned),
                 keepListening = emptyList(),
-                quickPicks = emptyList(),
-                home = listOf(pinned.copy(title = "duplicate"), home),
+                quickPicks = listOf(quickPickCopy),
             )
 
-        assertEquals(listOf(pinned, home), result)
+        assertEquals(listOf(pinned), result)
     }
 
     private fun song(id: String) =
