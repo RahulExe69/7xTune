@@ -1505,6 +1505,18 @@ interface DatabaseDao {
     @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT 1")
     fun latestEvent(): Flow<EventWithSong?>
 
+    @Transaction
+    @Query(
+        """
+        SELECT song.* FROM song
+        JOIN (SELECT songId, MAX(timestamp) AS lastPlayed FROM event GROUP BY songId) recent
+        ON song.id = recent.songId
+        ORDER BY recent.lastPlayed DESC
+        LIMIT :limit
+        """,
+    )
+    fun recentlyPlayedSongs(limit: Int = 12): Flow<List<Song>>
+
     @Query("SELECT COUNT(*) FROM event")
     fun eventCount(): Flow<Int>
 

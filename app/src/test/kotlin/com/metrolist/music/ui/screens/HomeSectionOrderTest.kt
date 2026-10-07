@@ -3,6 +3,7 @@ package com.metrolist.music.ui.screens
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.pages.HomePage
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.viewmodels.QuickPicksLoader
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -32,7 +33,7 @@ class HomeSectionOrderTest {
         randomize: Boolean,
         seed: Long,
     ): List<HomeSection> {
-        val selection = selectQuickPicksSection(quickPicks, homePageSections, "Quick picks")
+        val selection = selectQuickPicksSection(!quickPicks.isNullOrEmpty(), homePageSections, "Quick picks")
         val quickPicksSection = selection.authoritativeSection
         val list = mutableListOf<HomeSection>()
         if (quickPicksSection != null) list.add(quickPicksSection)
@@ -62,11 +63,12 @@ class HomeSectionOrderTest {
     }
 
     @Test
-    fun `homepage quick picks fallback also sits directly above speed dial`() {
+    fun `server quick picks cannot take ownership before dedicated content exists`() {
         for (randomize in listOf(true, false)) {
             for (seed in 0L until 50L) {
                 val ordered = buildSections(null, homePageWithQuickPicks, randomize, seed)
-                assertEquals(listOf(HomeSection.HomePageSection(1), HomeSection.SpeedDial), ordered.take(2))
+                assertEquals(HomeSection.SpeedDial, ordered.first())
+                assertEquals(false, HomeSection.HomePageSection(1) in ordered)
             }
         }
     }
@@ -108,7 +110,7 @@ class HomeSectionOrderTest {
                     2 -> similar.complete(emptyList())
                 }
                 repeat(10) { yield() }
-                val ordered = buildSections(loader.items.value, homePageWithQuickPicks, randomize = true, seed = stage.toLong())
+                val ordered = buildSections(loader.state.value.items, homePageWithQuickPicks, randomize = true, seed = stage.toLong())
                 assertEquals(listOf(HomeSection.QuickPicks, HomeSection.SpeedDial), ordered.take(2))
             }
             refresh.join()
@@ -124,14 +126,5 @@ class HomeSectionOrderTest {
         )
 
     private fun song(id: String) =
-        Song(
-            id = id,
-            title = id,
-            duration = null,
-            thumbnailUrl = null,
-            albumId = null,
-            liked = false,
-            totalPlayTime = 0,
-            inLibrary = null,
-        )
+        Song(song = SongEntity(id = id, title = id, duration = -1), artists = emptyList())
 }
