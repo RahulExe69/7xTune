@@ -60,6 +60,10 @@ Relevant code paths on the current baseline include:
 
 The correct long-term fix should preserve the current refresh reliability improvements while adding a deterministic **no-history fallback**. Avoid reintroducing the previous regression where Quick Picks and Speed Dial disappeared during refresh.
 
+### Verification
+
+Test with a fresh profile/database with zero playback events, then after one playback event and after two playback events. Confirm Quick Picks behavior in each case, including offline/network-failure scenarios.
+
 ### Regression guard
 
 Any future fix should verify both cases:
