@@ -250,6 +250,8 @@ val PlaylistViewTypeKey = stringPreferencesKey("playlistViewType")
 
 val PlaylistEditLockKey = booleanPreferencesKey("playlistEditLock")
 val QuickPicksKey = stringPreferencesKey("discover")
+val ColdStartQuickPicksIdsKey = stringPreferencesKey("cold_start_quick_picks_ids")
+val ColdStartSpeedDialIdsKey = stringPreferencesKey("cold_start_speed_dial_ids")
 val PreferredLyricsProviderKey = stringPreferencesKey("lyricsProvider")
 val LyricsProviderOrderKey = stringPreferencesKey("lyricsProviderOrder")
 val SimpMusicMigrationDoneKey = booleanPreferencesKey("simpMusicMigrationDone")
