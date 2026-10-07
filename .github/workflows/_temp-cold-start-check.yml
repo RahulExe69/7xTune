@@ -30,5 +30,22 @@ jobs:
       - name: Run focused unit tests
         run: ./gradlew --no-daemon --console=plain :app:testGmsDebugUnitTest --tests com.metrolist.music.viewmodels.ColdStartRecommendationsTest --tests com.metrolist.music.viewmodels.HomeSpeedDialTest --tests com.metrolist.music.viewmodels.QuickPicksLoaderTest
 
+      - name: Prepare debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Build debug APK
         run: ./gradlew --no-daemon --console=plain assembleGmsDebug --warning-mode summary
