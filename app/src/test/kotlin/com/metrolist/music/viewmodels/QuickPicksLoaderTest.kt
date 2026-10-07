@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,16 +44,16 @@ class QuickPicksLoaderTest {
         runBlocking {
             val loader = loader()
             val load = GatedLoad().start(this, loader)
-            assertFalse(loader.state.value.hasLoadedOnce)
+            assertNull(loader.items.value)
 
             load.local.complete(listOf("a", "b"))
             settle()
-            assertEquals(listOf("a", "b"), loader.state.value.items)
+            assertEquals(listOf("a", "b"), loader.items.value)
             assertTrue(load.job.isActive)
 
             load.similar.complete(listOf("c"))
             load.job.join()
-            assertEquals(listOf("a", "b", "c"), loader.state.value.items)
+            assertEquals(listOf("a", "b", "c"), loader.items.value)
         }
 
     @Test
@@ -64,24 +64,22 @@ class QuickPicksLoaderTest {
 
             load.local.complete(emptyList())
             settle()
-            assertFalse(loader.state.value.hasLoadedOnce)
+            assertNull(loader.items.value)
 
             load.similar.complete(listOf("yt"))
             load.job.join()
-            assertEquals(listOf("yt"), loader.state.value.items)
+            assertEquals(listOf("yt"), loader.items.value)
         }
 
     @Test
-    fun `first empty launch does not establish a shelf`() =
+    fun `first launch with no data anywhere ends as an empty loaded result`() =
         runBlocking {
             val loader = loader()
             loader.loadNow(local = emptyList())
-            assertEquals(emptyList<String>(), loader.state.value.items)
-            assertFalse(loader.state.value.hasLoadedOnce)
-            assertFalse(loader.state.value.isRefreshing)
+            assertEquals(emptyList<String>(), loader.items.value)
 
             loader.loadNow(local = listOf("a"))
-            assertEquals(listOf("a"), loader.state.value.items)
+            assertEquals(listOf("a"), loader.items.value)
         }
 
     @Test
@@ -93,11 +91,11 @@ class QuickPicksLoaderTest {
             val load = GatedLoad().start(this, loader)
             load.local.complete(listOf("new1", "new2"))
             settle()
-            assertEquals(listOf("old"), loader.state.value.items)
+            assertEquals(listOf("old"), loader.items.value)
 
             load.similar.complete(listOf("yt"))
             load.job.join()
-            assertEquals(listOf("new1", "new2", "yt"), loader.state.value.items)
+            assertEquals(listOf("new1", "new2", "yt"), loader.items.value)
         }
 
     @Test
@@ -105,7 +103,7 @@ class QuickPicksLoaderTest {
         runBlocking {
             val loader = QuickPicksLoader<String>(limit = 3, shuffle = { it }) { it }
             loader.loadNow(local = listOf("a", "b", "a"), similar = listOf("b", "c", "d"))
-            assertEquals(listOf("a", "b", "c"), loader.state.value.items)
+            assertEquals(listOf("a", "b", "c"), loader.items.value)
         }
 
     @Test
@@ -114,7 +112,7 @@ class QuickPicksLoaderTest {
             var shuffles = 0
             val loader = QuickPicksLoader<String>(shuffle = { shuffles++; it }) { it }
             loader.loadNow(local = listOf("a", "b"), similar = listOf("b"))
-            assertEquals(listOf("a", "b"), loader.state.value.items)
+            assertEquals(listOf("a", "b"), loader.items.value)
             assertEquals(1, shuffles)
         }
 
@@ -123,10 +121,10 @@ class QuickPicksLoaderTest {
         runBlocking {
             val loader = loader()
             loader.load(local = { listOf("a") }, similar = { error("network down") })
-            assertEquals(listOf("a"), loader.state.value.items)
+            assertEquals(listOf("a"), loader.items.value)
 
             loader.load(local = { listOf("b") }, similar = { error("network down") })
-            assertEquals(listOf("b"), loader.state.value.items)
+            assertEquals(listOf("b"), loader.items.value)
         }
 
     @Test
@@ -135,7 +133,7 @@ class QuickPicksLoaderTest {
             val loader = loader()
             loader.loadNow(local = listOf("old"))
             loader.loadNow(local = listOf("a"), similar = emptyList())
-            assertEquals(listOf("a"), loader.state.value.items)
+            assertEquals(listOf("a"), loader.items.value)
         }
 
     @Test
@@ -144,7 +142,7 @@ class QuickPicksLoaderTest {
             val loader = loader()
             loader.loadNow(local = listOf("old"))
             loader.loadNow(local = emptyList(), similar = emptyList())
-            assertEquals(listOf("old"), loader.state.value.items)
+            assertEquals(listOf("old"), loader.items.value)
         }
 
     @Test
@@ -153,7 +151,7 @@ class QuickPicksLoaderTest {
             val loader = loader()
             loader.loadNow(local = listOf("old"))
             loader.load(local = { emptyList() }, similar = { error("timeout") })
-            assertEquals(listOf("old"), loader.state.value.items)
+            assertEquals(listOf("old"), loader.items.value)
         }
 
     @Test
@@ -169,7 +167,7 @@ class QuickPicksLoaderTest {
             load.job.join()
 
             assertTrue(load.job.isCancelled)
-            assertEquals(listOf("old"), loader.state.value.items)
+            assertEquals(listOf("old"), loader.items.value)
         }
 
     @Test
@@ -192,7 +190,7 @@ class QuickPicksLoaderTest {
             job.join()
 
             assertTrue(job.isCancelled)
-            assertEquals(listOf("old"), loader.state.value.items)
+            assertEquals(listOf("old"), loader.items.value)
         }
 
     @Test
@@ -209,12 +207,12 @@ class QuickPicksLoaderTest {
             newer.local.complete(listOf("newer"))
             newer.similar.complete(emptyList())
             newer.job.join()
-            assertEquals(listOf("newer"), loader.state.value.items)
+            assertEquals(listOf("newer"), loader.items.value)
 
             older.local.complete(listOf("older"))
             older.similar.complete(listOf("older-yt"))
             settle()
-            assertEquals(listOf("newer"), loader.state.value.items)
+            assertEquals(listOf("newer"), loader.items.value)
         }
 
     @Test
@@ -226,11 +224,11 @@ class QuickPicksLoaderTest {
 
             older.local.complete(listOf("older"))
             settle()
-            assertFalse(loader.state.value.hasLoadedOnce)
+            assertNull(loader.items.value)
 
             newer.local.complete(listOf("newer"))
             settle()
-            assertEquals(listOf("newer"), loader.state.value.items)
+            assertEquals(listOf("newer"), loader.items.value)
             newer.similar.complete(emptyList())
             newer.job.join()
         }

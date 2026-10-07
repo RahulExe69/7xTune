@@ -4,6 +4,7 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.HomePage
+import com.metrolist.music.db.entities.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +21,7 @@ class QuickPicksSectionSelectionTest {
 
         val result =
             selectQuickPicksSection(
-                hasDedicatedQuickPicks = true,
+                dedicatedQuickPicks = listOf(songEntity("local1")),
                 homePageSections = homeSections,
                 localizedQuickPicksTitle = "Quick picks",
             )
@@ -31,7 +32,7 @@ class QuickPicksSectionSelectionTest {
     }
 
     @Test
-    fun `homepage quick picks never claim dedicated shelf ownership`() {
+    fun `homepage quick picks are promoted when dedicated quick picks are empty`() {
         val homeSections =
             listOf(
                 section("Quick picks", listOf(songItem("s1"))),
@@ -41,13 +42,13 @@ class QuickPicksSectionSelectionTest {
 
         val result =
             selectQuickPicksSection(
-                hasDedicatedQuickPicks = false,
+                dedicatedQuickPicks = emptyList(),
                 homePageSections = homeSections,
                 localizedQuickPicksTitle = "Quick picks",
             )
 
         assertFalse(result.hasDedicatedQuickPicks)
-        assertEquals(null, result.authoritativeSection)
+        assertEquals(HomeSection.HomePageSection(0), result.authoritativeSection)
         assertEquals(setOf(0, 1), result.suppressedHomePageSectionIndexes)
     }
 
@@ -57,12 +58,12 @@ class QuickPicksSectionSelectionTest {
 
         val result =
             selectQuickPicksSection(
-                hasDedicatedQuickPicks = false,
+                dedicatedQuickPicks = null,
                 homePageSections = homeSections,
                 localizedQuickPicksTitle = "Sélection rapide",
             )
 
-        assertEquals(null, result.authoritativeSection)
+        assertEquals(HomeSection.HomePageSection(0), result.authoritativeSection)
     }
 
     @Test
@@ -75,7 +76,7 @@ class QuickPicksSectionSelectionTest {
 
         val result =
             selectQuickPicksSection(
-                hasDedicatedQuickPicks = false,
+                dedicatedQuickPicks = null,
                 homePageSections = homeSections,
                 localizedQuickPicksTitle = "Quick picks",
             )
@@ -111,4 +112,15 @@ class QuickPicksSectionSelectionTest {
             thumbnail = "",
         )
 
+    private fun songEntity(id: String) =
+        Song(
+            id = id,
+            title = id,
+            duration = null,
+            thumbnailUrl = null,
+            albumId = null,
+            liked = false,
+            totalPlayTime = 0,
+            inLibrary = null,
+        )
 }

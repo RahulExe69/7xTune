@@ -208,12 +208,14 @@ sealed class HomeSection(
 
 internal data class QuickPicksSectionSelection(
     val hasDedicatedQuickPicks: Boolean,
+    val promotedHomePageSectionIndex: Int?,
     val suppressedHomePageSectionIndexes: Set<Int>,
 ) {
     val authoritativeSection: HomeSection?
         get() =
             when {
                 hasDedicatedQuickPicks -> HomeSection.QuickPicks
+                promotedHomePageSectionIndex != null -> HomeSection.HomePageSection(promotedHomePageSectionIndex)
                 else -> null
             }
 }
@@ -238,7 +240,7 @@ private fun HomePage.Section.isHomePageQuickPicksCandidate(localizedQuickPicksTi
 }
 
 internal fun selectQuickPicksSection(
-    hasDedicatedQuickPicks: Boolean,
+    dedicatedQuickPicks: List<Song>?,
     homePageSections: List<HomePage.Section>,
     localizedQuickPicksTitle: String,
 ): QuickPicksSectionSelection {
@@ -246,10 +248,21 @@ internal fun selectQuickPicksSection(
         homePageSections.mapIndexedNotNull { index, section ->
             index.takeIf { section.isHomePageQuickPicksCandidate(localizedQuickPicksTitle) }
         }
-    return QuickPicksSectionSelection(
-        hasDedicatedQuickPicks = hasDedicatedQuickPicks,
-        suppressedHomePageSectionIndexes = quickPicksSectionIndexes.toSet(),
-    )
+    val hasDedicatedQuickPicks = !dedicatedQuickPicks.isNullOrEmpty()
+
+    return if (hasDedicatedQuickPicks) {
+        QuickPicksSectionSelection(
+            hasDedicatedQuickPicks = true,
+            promotedHomePageSectionIndex = null,
+            suppressedHomePageSectionIndexes = quickPicksSectionIndexes.toSet(),
+        )
+    } else {
+        QuickPicksSectionSelection(
+            hasDedicatedQuickPicks = false,
+            promotedHomePageSectionIndex = quickPicksSectionIndexes.firstOrNull(),
+            suppressedHomePageSectionIndexes = quickPicksSectionIndexes.toSet(),
+        )
+    }
 }
 
 /** Orders Home sections, keeping Quick Picks then Speed Dial at the top in both ordering modes. */
@@ -320,6 +333,7 @@ internal fun orderHomeSections(
 
         sections.sortedByDescending { section ->
             when (section) {
+                // A promoted HomePage Quick Picks section must outrank the generic HomePageSection weight.
                 quickPicksSection -> 100
                 is HomeSection.SimilarRecommendation -> 30 - section.index
                 is HomeSection.HomePageSection -> 20 - section.index
@@ -785,8 +799,7 @@ fun HomeScreen(
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
 
-    val quickPicksState by viewModel.quickPicksState.collectAsStateWithLifecycle()
-    val quickPicks = quickPicksState.items
+    val quickPicks by viewModel.quickPicks.collectAsStateWithLifecycle()
     val forgottenFavorites by viewModel.forgottenFavorites.collectAsStateWithLifecycle()
     val keepListening by viewModel.keepListening.collectAsStateWithLifecycle()
     val similarRecommendations by viewModel.similarRecommendations.collectAsStateWithLifecycle()
@@ -798,8 +811,7 @@ fun HomeScreen(
 
     val allLocalItems by viewModel.allLocalItems.collectAsStateWithLifecycle()
     val allYtItems by viewModel.allYtItems.collectAsStateWithLifecycle()
-    val speedDialState by viewModel.speedDialState.collectAsStateWithLifecycle()
-    val speedDialItems = speedDialState.items
+    val speedDialItems by viewModel.speedDialItems.collectAsStateWithLifecycle()
     val pinnedSpeedDialItems by viewModel.pinnedSpeedDialItems.collectAsStateWithLifecycle()
     val pinnedSpeedDialItemIds = remember(pinnedSpeedDialItems) {
         pinnedSpeedDialItems.asSequence().map { it.id }.toSet()
@@ -1159,8 +1171,8 @@ fun HomeScreen(
             randomizeHomeOrder,
             randomSeed,
             selectedChip,
-            speedDialState.hasLoadedOnce,
-            quickPicksState.hasLoadedOnce,
+            speedDialItems,
+            quickPicks,
             dailyDiscover,
             keepListening,
             accountPlaylists,
@@ -1176,14 +1188,14 @@ fun HomeScreen(
             val chipActive = selectedChip != null
             val quickPicksSelection =
                 selectQuickPicksSection(
-                    hasDedicatedQuickPicks = quickPicksState.hasLoadedOnce,
+                    dedicatedQuickPicks = quickPicks,
                     homePageSections = homePage?.sections.orEmpty(),
                     localizedQuickPicksTitle = quickPicksSectionTitle,
                 )
             val authoritativeQuickPicksSection = quickPicksSelection.authoritativeSection
 
             if (!chipActive && authoritativeQuickPicksSection != null) list.add(authoritativeQuickPicksSection)
-            if (!chipActive && speedDialState.hasLoadedOnce) list.add(HomeSection.SpeedDial)
+            if (!chipActive && speedDialItems.isNotEmpty()) list.add(HomeSection.SpeedDial)
             if (!chipActive && communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
             if (!chipActive && dailyDiscover?.isNotEmpty() == true) list.add(HomeSection.DailyDiscover)
             if (!chipActive && keepListening?.isNotEmpty() == true) list.add(HomeSection.KeepListening)
@@ -1837,7 +1849,7 @@ fun HomeScreen(
                         }
 
                         HomeSection.QuickPicks -> {
-                            quickPicks.takeIf { it.isNotEmpty() }?.let { quickPicks ->
+                            quickPicks?.takeIf { it.isNotEmpty() }?.let { quickPicks ->
                                 item(key = "quick_picks_title") {
                                     val quickPicksTitle = stringResource(R.string.quick_picks)
                                     NavigationTitle(
@@ -1877,15 +1889,14 @@ fun HomeScreen(
                                                 key = { "home_quickpick_${it.id}" },
                                             ) { originalSong ->
                                             // fetch song from database to keep updated
-                                            val observedSong by database
+                                            val song by database
                                                 .song(originalSong.id)
                                                 .collectAsStateWithLifecycle(initialValue = originalSong)
-                                            val song = observedSong ?: originalSong
 
                                             SongListItem(
-                                                song = song,
+                                                song = song!!,
                                                 showInLibraryIcon = true,
-                                                isActive = song.id == mediaMetadata?.id,
+                                                isActive = song!!.id == mediaMetadata?.id,
                                                 isPlaying = isPlaying,
                                                 isSwipeable = false,
                                                 trailingContent = {
@@ -1893,7 +1904,7 @@ fun HomeScreen(
                                                         onClick = {
                                                             menuState.show {
                                                                 SongMenu(
-                                                                    originalSong = song,
+                                                                    originalSong = song!!,
                                                                     onDismiss = menuState::dismiss,
                                                                 )
                                                             }
@@ -1911,18 +1922,18 @@ fun HomeScreen(
                                                         .combinedClickable(
                                                             onClick = {
                                                                 if (!isListenTogetherGuest) {
-                                                                    if (song.id == mediaMetadata?.id) {
+                                                                    if (song!!.id == mediaMetadata?.id) {
                                                                         playerConnection.togglePlayPause()
                                                                     } else {
                                                                         playerConnection.playQueue(
                                                                             if (autoRadioQueue) {
                                                                                 YouTubeQueue.radio(
-                                                                                    song.toMediaMetadata(),
+                                                                                    song!!.toMediaMetadata(),
                                                                                 )
                                                                             } else {
                                                                                 ListQueue(
-                                                                                    title = song.title,
-                                                                                    items = listOf(song.toMediaItem())
+                                                                                    title = song!!.title,
+                                                                                    items = listOf(song!!.toMediaItem())
                                                                                 )
                                                                             }
                                                                         )
@@ -1933,7 +1944,7 @@ fun HomeScreen(
                                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                                 menuState.show {
                                                                     SongMenu(
-                                                                        originalSong = song,
+                                                                        originalSong = song!!,
                                                                         onDismiss = menuState::dismiss,
                                                                     )
                                                                 }
