@@ -77,6 +77,9 @@
     <string name="related_recommended_playlists">Recommended playlists</string>
     <string name="related_similar_artists">Similar artists</string>
     <string name="related_more_albums">More albums</string>
+    <string name="player_share">Share</string>
+    <string name="player_save">Save</string>
+    <string name="player_download">Download</string>
     <string name="close">Close</string>
     <string name="hide_player_thumbnail">Hide player thumbnail</string>
     <string name="hide_player_thumbnail_desc">Replace the album artwork with the app logo in the player</string>
