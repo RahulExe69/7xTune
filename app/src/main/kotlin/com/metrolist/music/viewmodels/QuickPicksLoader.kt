@@ -37,6 +37,17 @@ internal class QuickPicksLoader<T>(
     private var latestRequest = 0L
     private var activeJob: Job? = null
 
+    /** Publishes a fallback only while the loader has no real recommendations yet. */
+    fun publishFallback(items: List<T>) {
+        val fallback = items.distinctBy(idOf).take(limit)
+        if (fallback.isEmpty()) return
+
+        synchronized(lock) {
+            if (_items.value.isNullOrEmpty()) {
+                _items.value = fallback
+            }
+        }
+    }
     suspend fun load(
         local: suspend () -> List<T>,
         similar: suspend () -> List<T>,
