@@ -367,12 +367,19 @@ class HomeViewModel @Inject constructor(
             .filterVideoSongs(hideVideoSongs)
             .take(30)
 
-        val relatedSongs = database
-            .quickPicks(now.toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
-            .filterVideoSongs(hideVideoSongs)
-            .first()
+        val relatedSongs =
+            coroutineScope {
+                seedSongs.map { seed ->
+                    async(Dispatchers.IO) {
+                        database
+                            .getRelatedSongs(seed.id)
+                            .first()
+                            .filterVideoSongs(hideVideoSongs)
+                    }
+                }.awaitAll().flatten().distinctBy { it.id }
+            }
 
-        val forgottenSongs = database
+val forgottenSongs = database
             .forgottenFavorites()
             .first()
             .filterVideoSongs(hideVideoSongs)
