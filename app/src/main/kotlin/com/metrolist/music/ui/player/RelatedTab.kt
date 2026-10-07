@@ -24,6 +24,7 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.SongItem
+import androidx.compose.ui.res.stringResource
 import com.metrolist.music.R
 
 @Composable
@@ -40,7 +41,7 @@ internal fun RelatedTab(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         RelatedSection(
-            title = "You might also like",
+            title = stringResource(R.string.related_you_might_also_like),
             items = related.songs,
             onClick = onSongClick,
             modifier = Modifier.fillMaxWidth(),
@@ -53,7 +54,7 @@ internal fun RelatedTab(
         }
 
         RelatedSection(
-            title = "Recommended playlists",
+            title = stringResource(R.string.related_recommended_playlists),
             items = related.playlists,
             onClick = onPlaylistClick,
             modifier = Modifier.fillMaxWidth(),
@@ -66,7 +67,7 @@ internal fun RelatedTab(
         }
 
         RelatedSection(
-            title = "Similar artists",
+            title = stringResource(R.string.related_similar_artists),
             items = related.artists,
             onClick = onArtistClick,
             modifier = Modifier.fillMaxWidth(),
@@ -78,7 +79,7 @@ internal fun RelatedTab(
         }
 
         RelatedSection(
-            title = "More albums",
+            title = stringResource(R.string.related_more_albums),
             items = related.albums,
             onClick = onAlbumClick,
             modifier = Modifier.fillMaxWidth(),
