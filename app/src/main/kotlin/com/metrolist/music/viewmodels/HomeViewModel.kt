@@ -160,7 +160,7 @@ private fun coldStartSong(item: SongItem): Song =
             duration = item.duration ?: -1,
             thumbnailUrl = item.thumbnail,
             albumId = item.album?.id,
-            albumName = item.album?.name,
+            albumName = item.album?.name ?: "",
             explicit = item.explicit,
             isEpisode = item.isEpisode,
             uploadEntityId = item.uploadEntityId,
@@ -325,15 +325,14 @@ class HomeViewModel @Inject constructor(
             (session + persisted).distinctBy { it.id }
         }
 
-    val speedDialItems: StateFlow<List<YTItem>> =
+    private val realSpeedDialItems =
         combine(
             database.speedDialDao.getAll(),
             combinedRecentSpeedDialItems,
             frequentlyPlayedSongs,
             keepListening,
             recentlyLikedSongs,
-            coldStartSpeedDialItems,
-        ) { pinned, recent, frequent, keepListening, favorites, coldStart ->
+        ) { pinned, recent, frequent, keepListening, favorites ->
             val resumeItems = keepListening.orEmpty().mapNotNull { item ->
                 when (item) {
                     is Song -> songToSpeedDialItem(item)
@@ -355,13 +354,17 @@ class HomeViewModel @Inject constructor(
                     else -> null
                 }
             }
-            val realItems = buildSpeedDialItems(
+            buildSpeedDialItems(
                 pinned = pinned.map { it.toYTItem() },
                 recent = recent,
                 frequent = frequent,
                 resume = resumeItems,
                 favorites = favorites,
             )
+        }
+
+    val speedDialItems: StateFlow<List<YTItem>> =
+        combine(realSpeedDialItems, coldStartSpeedDialItems) { realItems, coldStart ->
             (realItems + coldStart.filterNot { candidate -> realItems.any { it.id == candidate.id } })
                 .distinctBy { it.id }
                 .take(27)
