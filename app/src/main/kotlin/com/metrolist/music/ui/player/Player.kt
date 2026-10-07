@@ -1207,6 +1207,8 @@ fun BottomSheetPlayer(
                         onClick = { downloadUtil.download(mediaMetadata) },
                     )
                 }
+                // End the metadata/action row before the progress controls.
+            }
             Spacer(Modifier.height(24.dp))
 
             when (sliderStyle) {
