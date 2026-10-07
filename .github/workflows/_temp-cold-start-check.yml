@@ -1,0 +1,27 @@
+name: Temporary 7xTune cold-start check
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Run focused unit tests
+        run: ./gradlew --no-daemon --console=plain :app:testGmsDebugUnitTest --tests com.metrolist.music.viewmodels.ColdStartRecommendationsTest --tests com.metrolist.music.viewmodels.HomeSpeedDialTest --tests com.metrolist.music.viewmodels.QuickPicksLoaderTest
