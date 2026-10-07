@@ -241,28 +241,6 @@ fun BottomSheetPlayer(
     var showInlineLyrics by rememberSaveable {
         mutableStateOf(false)
     }
-    var playerTab by rememberSaveable {
-        mutableStateOf(PlayerTab.UP_NEXT)
-    }
-    var relatedPage by remember(mediaMetadata?.id) {
-        mutableStateOf<RelatedPage?>(null)
-    }
-
-    LaunchedEffect(mediaMetadata?.id) {
-        playerTab = PlayerTab.UP_NEXT
-        showInlineLyrics = false
-        relatedPage = null
-        val videoId = mediaMetadata?.id
-        if (videoId != null) {
-            withContext(Dispatchers.IO) {
-                val endpoint = YouTube.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
-                if (endpoint != null) {
-                    relatedPage = YouTube.related(endpoint).getOrNull()
-                }
-            }
-        }
-    }
-
     var isFullScreen by rememberSaveable {
         mutableStateOf(false)
     }
@@ -352,6 +330,28 @@ fun BottomSheetPlayer(
 
     val playbackState by playerConnection.playbackState.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+    var playerTab by rememberSaveable {
+        mutableStateOf(PlayerTab.UP_NEXT)
+    }
+    var relatedPage by remember(mediaMetadata?.id) {
+        mutableStateOf<RelatedPage?>(null)
+    }
+
+    LaunchedEffect(mediaMetadata?.id) {
+        playerTab = PlayerTab.UP_NEXT
+        showInlineLyrics = false
+        relatedPage = null
+        val videoId = mediaMetadata?.id
+        if (videoId != null) {
+            withContext(Dispatchers.IO) {
+                val endpoint = YouTube.next(WatchEndpoint(videoId = videoId)).getOrNull()?.relatedEndpoint
+                if (endpoint != null) {
+                    relatedPage = YouTube.related(endpoint).getOrNull()
+                }
+            }
+        }
+    }
+
     val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
     val automix by playerConnection.service.automixItems.collectAsStateWithLifecycle()
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
