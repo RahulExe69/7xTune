@@ -84,11 +84,18 @@ internal fun buildSpeedDialItems(
     pinned: List<YTItem>,
     keepListening: List<YTItem>,
     quickPicks: List<YTItem>,
-    home: List<YTItem>,
-): List<YTItem> =
-    (pinned + keepListening + quickPicks + home)
+): List<YTItem> {
+    // Speed Dial is the familiar/quick-access shelf: pinned and listening-history
+    // content only. Quick Picks is a separate discovery shelf, so never copy its
+    // automatic recommendations into Speed Dial. Explicitly pinned items still win.
+    val pinnedIds = pinned.asSequence().map { it.id }.toHashSet()
+    val quickPickIds = quickPicks.asSequence().map { it.id }.toHashSet()
+
+    return (pinned + keepListening)
         .distinctBy { it.id }
+        .filter { it.id in pinnedIds || it.id !in quickPickIds }
         .take(27)
+}
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -136,8 +143,7 @@ class HomeViewModel @Inject constructor(
             database.speedDialDao.getAll(),
             keepListening,
             quickPicks,
-            homePage,
-        ) { pinned, keepListening, quick, home ->
+        ) { pinned, keepListening, quick ->
             buildSpeedDialItems(
                 pinned = pinned.map { it.toYTItem() },
                 keepListening =
@@ -182,7 +188,6 @@ class HomeViewModel @Inject constructor(
                             thumbnail = song.thumbnailUrl ?: "",
                         )
                     },
-                home = home?.sections.orEmpty().flatMap { it.items },
             )
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
