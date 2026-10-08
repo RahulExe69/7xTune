@@ -138,7 +138,7 @@ class PulseViewModel
 
                     val finalTracks =
                         if (ranked.isNotEmpty()) {
-                            ranked
+                            diversify(ranked)
                         } else {
                             loadHomeFallback(
                                 hideExplicit = hideExplicit,
@@ -187,7 +187,7 @@ class PulseViewModel
 
                     if (additions.isNotEmpty()) {
                         additions.forEach { seenIds.add(it.song.id) }
-                        _tracks.value = _tracks.value + additions
+                        _tracks.value = _tracks.value + diversify(additions, _tracks.value)
                     }
                 } catch (e: Exception) {
                     Timber.tag("PulseViewModel").w(e, "Failed to extend Pulse feed")
@@ -201,6 +201,31 @@ class PulseViewModel
             seenIds.clear()
             _tracks.value = emptyList()
             loadInitial()
+        }
+
+        private fun diversify(
+            input: List<PulseTrack>,
+            existing: List<PulseTrack> = emptyList(),
+        ): List<PulseTrack> {
+            if (input.size < 2) return input
+
+            val remaining = input.toMutableList()
+            val result = mutableListOf<PulseTrack>()
+            var lastArtistId = existing.lastOrNull()?.song?.artists?.firstOrNull()?.id
+
+            while (remaining.isNotEmpty()) {
+                val nextIndex =
+                    remaining.indexOfFirst { track ->
+                        val artistId = track.song.artists.firstOrNull()?.id
+                        artistId == null || artistId != lastArtistId
+                    }.let { if (it >= 0) it else 0 }
+
+                val next = remaining.removeAt(nextIndex)
+                result += next
+                lastArtistId = next.song.artists.firstOrNull()?.id
+            }
+
+            return result
         }
 
         private suspend fun loadHomeFallback(
