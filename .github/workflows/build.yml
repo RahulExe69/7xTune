@@ -1,53 +1,57 @@
-name: 7xTune APK Builder
+name: 7xTune Build & Release
 
 on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: "Choose which APKs to build"
+        description: "Choose the APK channel to build"
         required: true
         type: choice
         options:
           - debug
           - release
-          - both
-        default: both
+        default: debug
       version_name:
-        description: "Version name to embed in the APK"
+        description: "Version name (MAJOR.MINOR.PATCH)"
         required: true
         type: string
-        default: "1.0.10"
+        default: ""
+      release_notes:
+        description: "Release notes (release builds only; leave blank for a generated note)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: 7xtune-build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: 7xtune-build-release
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build 7xTune APKs
+    name: Build ${{ inputs.build_type }} APK
     if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
     env:
-      SEVENXTUNE_APPLICATION_ID: com.sevenx.tune
       SEVENXTUNE_APP_NAME: 7xTune
-      METROLIST_BUILD_COMMIT: ${{ github.sha }}
       SEVENXTUNE_VERSION_NAME: ${{ inputs.version_name }}
-      PULL_REQUEST: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
-      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      SEVENXTUNE_VERSION_CODE: ${{ 100000 + github.run_number }}
+      METROLIST_BUILD_COMMIT: ${{ github.sha }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      HAS_RELEASE_SIGNING: ${{ (secrets.KEYSTORE != '' || secrets.ANDROID_SIGNING_KEY != '') && (secrets.KEY_ALIAS != '' || secrets.ANDROID_KEY_ALIAS != '') && (secrets.KEYSTORE_PASSWORD != '' || secrets.ANDROID_KEYSTORE_PASSWORD != '') }}
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -58,102 +62,166 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Prepare debug keystore
-        if: inputs.build_type == 'debug' || inputs.build_type == 'both'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
       - name: Validate version input
         shell: bash
         run: |
-          if [[ ! "$SEVENXTUNE_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version must use MAJOR.MINOR.PATCH format, such as 1.0.10."
+          set -euo pipefail
+          if [[ -z "${SEVENXTUNE_VERSION_NAME}" ]]; then
+            echo "::error::Version name is required. Enter a MAJOR.MINOR.PATCH version such as 14.0.0."
             exit 1
           fi
+          if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+.[0-9]+.[0-9]+$ ]]; then
+            echo "::error::Version must use MAJOR.MINOR.PATCH format, such as 14.0.0."
+            exit 1
+          fi
+          echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${{ inputs.build_type }})"
+          echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
 
-      - name: Validate release signing configuration
-        if: inputs.build_type == 'release' || inputs.build_type == 'both'
+      - name: Prepare persistent release signing key
+        if: ${{ inputs.build_type == 'release' }}
         shell: bash
         env:
-          HAS_RELEASE_SIGNING: ${{ env.HAS_RELEASE_SIGNING }}
-        run: |
-          if [[ "$HAS_RELEASE_SIGNING" != "true" && "${{ inputs.build_type }}" == "release" ]]; then
-            echo "::error::Release signing secrets are missing. Configure KEYSTORE (or ANDROID_SIGNING_KEY), KEY_ALIAS (or ANDROID_KEY_ALIAS), KEYSTORE_PASSWORD (or ANDROID_KEYSTORE_PASSWORD), and optionally KEY_PASSWORD (or ANDROID_KEY_PASSWORD)."
-            exit 1
-          fi
-          if [[ "$HAS_RELEASE_SIGNING" != "true" ]]; then
-            echo "::warning::Release signing secrets are missing. The debug APK will still be built and uploaded; release signing will be skipped for this 'both' run."
-          fi
-
-      - name: Build selected APKs
-        shell: bash
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          echo "BUILD_TYPE=${{ inputs.build_type }}" >> "$GITHUB_ENV"
-          case "${{ inputs.build_type }}" in
-            debug) ./gradlew --no-daemon --console=plain assembleGmsDebug --warning-mode summary ;;
-            release) ./gradlew --no-daemon --console=plain assembleGmsRelease --warning-mode summary ;;
-            both) ./gradlew --no-daemon --console=plain assembleGmsDebug assembleGmsRelease --warning-mode summary ;;
-            *) echo "::error::Unknown build type"; exit 1 ;;
-          esac
+          for required in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${$required}" ]]; then
+              echo "::error::Missing release signing secret: $required"
+              exit 1
+            fi
+          done
 
-      - name: Sign release APK
-        if: (env.BUILD_TYPE == 'release' || env.BUILD_TYPE == 'both') && env.HAS_RELEASE_SIGNING == 'true'
-        uses: ilharp/sign-android-release@v2.0.0
-        with:
-          releaseDir: app/build/outputs/apk/gms/release/
-          signingKey: ${{ secrets.KEYSTORE || secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 36.0.0
+          mkdir -p app/keystore
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > app/keystore/release.keystore
+          test -s app/keystore/release.keystore
+          chmod 600 app/keystore/release.keystore
 
-      - name: Prepare APK artifacts
+      - name: Build selected APK
+        shell: bash
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ inputs.build_type }}" == "debug" ]]; then
+            ./gradlew --no-daemon --console=plain assembleGmsDebug --warning-mode summary
+          else
+            ./gradlew --no-daemon --console=plain assembleGmsRelease --warning-mode summary
+          fi
+
+      - name: Collect APK and verify release signature
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts
 
-          if [ "$BUILD_TYPE" = "debug" ] || [ "$BUILD_TYPE" = "both" ]; then
-            DEBUG_APK="$(find app/build/outputs/apk/gms/debug -maxdepth 1 -type f -name '*.apk' ! -name '*-androidTest*.apk' | head -n 1)"
-            test -n "$DEBUG_APK"
-            cp "$DEBUG_APK" artifacts/7xTune-v${SEVENXTUNE_VERSION_NAME}-debug.apk
-          fi
-
-          if [ "$BUILD_TYPE" = "release" ] || [ "$BUILD_TYPE" = "both" ]; then
-            RELEASE_APK="$(find app/build/outputs/apk/gms/release -type f -name '*-signed.apk' | head -n 1)"
-            if [ -z "$RELEASE_APK" ]; then
-              echo "::error::Signed release APK not found. Check the release signing secrets."
+          if [[ "${{ inputs.build_type }}" == "debug" ]]; then
+            APK_SOURCE="$(find app/build/outputs/apk/gms/debug -maxdepth 1 -type f -name '*.apk' ! -name '*-androidTest*.apk' | head -n 1)"
+            if [[ -z "${APK_SOURCE}" ]]; then
+              echo "::error::Debug APK was not generated."
+              exit 1
+            fi
+            APK_FILE="7xTune-v${SEVENXTUNE_VERSION_NAME}-debug.apk"
+          else
+            APK_SOURCE="$(find app/build/outputs/apk/gms/release -type f -name '*.apk' ! -name '*-unsigned.apk' | head -n 1)"
+            if [[ -z "${APK_SOURCE}" ]]; then
+              echo "::error::Signed release APK was not generated."
               find app/build/outputs/apk/gms/release -maxdepth 2 -type f -name '*.apk' -print
               exit 1
             fi
-            cp "$RELEASE_APK" artifacts/7xTune-v${SEVENXTUNE_VERSION_NAME}-release.apk
+
+            BUILD_TOOLS_DIR="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)"
+            echo "Verifying release APK signature..."
+            "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$APK_SOURCE"
+            "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$APK_SOURCE"
+            APK_FILE="7xTune-v${SEVENXTUNE_VERSION_NAME}-release.apk"
           fi
 
-          if [ "$BUILD_TYPE" = "both" ] && [ "$HAS_RELEASE_SIGNING" != "true" ]; then
-            echo "Release APK omitted because signing secrets are unavailable; debug APK is included."
-          fi
-
-          sha256sum artifacts/*.apk | tee artifacts/SHA256SUMS.txt
+          cp "${APK_SOURCE}" "artifacts/${APK_FILE}"
+          sha256sum "artifacts/${APK_FILE}" | tee "artifacts/${APK_FILE}.sha256"
           ls -lh artifacts/
 
-      - name: Upload APK artifacts
+          echo "APK_FILE=${APK_FILE}" >> "$GITHUB_ENV"
+
+      - name: Publish release to 7xTune-Release
+        if: ${{ inputs.build_type == 'release' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          PUBLIC_RELEASE_REPO: RahulExe69/7xTune-Release
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${GH_TOKEN}" ]]; then
+            echo "::error::RELEASE_REPO_TOKEN is missing."
+            exit 1
+          fi
+
+          TAG="v${SEVENXTUNE_VERSION_NAME}"
+          TITLE="7xTune v${SEVENXTUNE_VERSION_NAME}"
+
+          if [[ -n "${RELEASE_NOTES}" ]]; then
+            NOTES="${RELEASE_NOTES}"
+          else
+            NOTES="7xTune ${SEVENXTUNE_VERSION_NAME}
+
+### Build
+- GMS release APK
+- Package: `com.sevenx.tune`
+- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`
+- Signed with the persistent 7xTune release key."
+          fi
+
+          if gh release view "${TAG}" --repo "${PUBLIC_RELEASE_REPO}" >/dev/null 2>&1; then
+            echo "Updating existing ${TAG} release..."
+            gh release upload "${TAG}" "artifacts/${APK_FILE}" --repo "${PUBLIC_RELEASE_REPO}" --clobber
+            gh release edit "${TAG}" --repo "${PUBLIC_RELEASE_REPO}" --title "${TITLE}" --notes "${NOTES}" --latest
+          else
+            echo "Creating ${TAG} release in ${PUBLIC_RELEASE_REPO}..."
+            gh release create "${TAG}" "artifacts/${APK_FILE}"               --repo "${PUBLIC_RELEASE_REPO}"               --target main               --title "${TITLE}"               --notes "${NOTES}"               --latest
+          fi
+
+          echo "Published: https://github.com/${PUBLIC_RELEASE_REPO}/releases/tag/${TAG}"
+
+      - name: Upload debug APK artifact
+        if: ${{ inputs.build_type == 'debug' }}
         uses: actions/upload-artifact@v4
         with:
-          name: 7xTune-v${{ inputs.version_name }}-APKs
-          path: artifacts/*
+          name: 7xTune-v${{ inputs.version_name }}-debug-apk
+          path: artifacts/7xTune-v${{ inputs.version_name }}-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Upload debug checksum
+        if: ${{ inputs.build_type == 'debug' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7xTune-v${{ inputs.version_name }}-debug-checksum
+          path: artifacts/7xTune-v${{ inputs.version_name }}-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build summary
+        shell: bash
+        run: |
+          {
+            echo "## 7xTune build"
+            echo ""
+            echo "- Channel: `${{ inputs.build_type }}`"
+            echo "- Version: `${SEVENXTUNE_VERSION_NAME}`"
+            echo "- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`"
+            echo "- APK: `${APK_FILE}`"
+            if [[ "${{ inputs.build_type }}" == "debug" ]]; then
+              echo "- Distribution: GitHub Actions artifact only"
+              echo "- App ID: `com.sevenx.tune.debug`"
+              echo "- Production updater: disabled"
+            else
+              echo "- Distribution: `RahulExe69/7xTune-Release`"
+              echo "- App ID: `com.sevenx.tune`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
