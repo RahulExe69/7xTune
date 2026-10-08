@@ -863,6 +863,7 @@ class MainActivity : FragmentActivity() {
                         bottomInset,
                         shouldShowNavigationBar,
                         playerBottomSheetState.isDismissed,
+                        shouldShowMiniPlayer,
                         showRail,
                     ) {
                         var bottom = bottomInset
