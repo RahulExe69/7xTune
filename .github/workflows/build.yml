@@ -60,6 +60,15 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Calculate Android versionCode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep every CI build above the app historical versionCode (154).
+          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          echo "SEVENXTUNE_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "Android versionCode: ${VERSION_CODE}"
+
       - name: Validate version input
         shell: bash
         run: |
@@ -74,15 +83,6 @@ jobs:
           fi
           echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${{ inputs.build_type }})"
           echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
-
-      - name: Calculate Android versionCode
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Keep every CI build above the app historical versionCode (154).
-          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
-          echo "SEVENXTUNE_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
-          echo "Android versionCode: ${VERSION_CODE}"
 
       - name: Prepare persistent signing key
         shell: bash
