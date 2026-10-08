@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -442,7 +443,7 @@ private fun PulseWaveform(
                     Modifier
                         .width(3.dp)
                         .height((6f + 12f * heightScale).dp)
-                        .clip(RoundedCornerShape(50)),
+                        .clip(RoundedCornerShape(50))
                         .background(
                             Color.White.copy(
                                 alpha = if (isPlaying) 0.86f else 0.36f,
