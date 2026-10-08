@@ -10,6 +10,9 @@
     <!-- Bottom navigation -->
     <string name="home">Home</string>
     <string name="pulse">Pulse</string>
+    <string name="pulse_swipe_hint">Swipe up for the next sound</string>
+    <string name="pulse_empty_title">Nothing in your Pulse lane yet.</string>
+    <string name="pulse_empty_description">Play a few songs, then come back for a personalized discovery feed.</string>
     <string name="songs">Songs</string>
     <string name="artists">Artists</string>
     <string name="albums">Albums</string>
