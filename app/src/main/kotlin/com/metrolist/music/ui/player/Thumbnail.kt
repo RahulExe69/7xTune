@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,8 +85,13 @@ import com.metrolist.music.constants.SeekExtraSeconds
 import com.metrolist.music.constants.SwipeThumbnailKey
 import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.listentogether.RoomRole
+import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.CastButton
+import com.metrolist.music.ui.component.LocalBottomSheetPageState
+import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.ui.menu.PlayerMenu
+import com.metrolist.music.ui.utils.ShowMediaInfo
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.delay
@@ -202,6 +208,7 @@ private fun getTextColor(playerBackground: PlayerBackgroundStyle): Color {
 fun Thumbnail(
     sliderPositionProvider: () -> Long?,
     modifier: Modifier = Modifier,
+    playerBottomSheetState: BottomSheetState,
     isPlayerExpanded: () -> Boolean = { true },
     isLandscape: Boolean = false,
     isListenTogetherGuest: Boolean = false,
@@ -440,22 +447,28 @@ fun Thumbnail(
 private fun ThumbnailHeader(
     queueTitle: String?,
     albumTitle: String?,
+    mediaMetadata: com.metrolist.music.models.MediaMetadata?,
+    playerBottomSheetState: BottomSheetState,
     textColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val listenTogetherRoleState = listenTogetherManager?.role?.collectAsStateWithLifecycle(initialValue = RoomRole.NONE)
-    val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
+    val menuState = LocalMenuState.current
+    val bottomSheetPageState = LocalBottomSheetPageState.current
+
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 48.dp)
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 96.dp),
         ) {
             // Listen Together indicator
             if (listenTogetherRoleState?.value != RoomRole.NONE) {
@@ -479,9 +492,43 @@ private fun ThumbnailHeader(
                     style = MaterialTheme.typography.titleMedium,
                     color = textColor.copy(alpha = 0.8f),
                     maxLines = 1,
-                    modifier = Modifier.basicMarquee()
+                    modifier = Modifier.basicMarquee(),
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = {
+                    mediaMetadata ?: return@IconButton
+                    menuState.show {
+                        PlayerMenu(
+                            mediaMetadata = mediaMetadata,
+                            playerBottomSheetState = playerBottomSheetState,
+                            onShowDetailsDialog = {
+                                bottomSheetPageState.show {
+                                    ShowMediaInfo(mediaMetadata.id)
+                                }
+                            },
+                            onDismiss = menuState::dismiss,
+                        )
+                    }
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.more_horiz),
+                    contentDescription = stringResource(R.string.more_options),
+                    tint = textColor,
+                )
+            }
+
+            CastButton(
+                tintColor = textColor,
+            )
         }
     }
 }
@@ -591,13 +638,7 @@ private fun ThumbnailItem(
                 )
             }
             
-            // Cast button at top-right corner of thumbnail
-            CastButton(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
-                tintColor = textBackgroundColor
-            )
+
         }
     }
 }
