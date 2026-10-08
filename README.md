@@ -164,9 +164,11 @@ For help, bug reports, or feature discussions, visit the [7xTune repository](htt
 
 ---
 
-## Open-source notices
+## Licensing & disclaimer
 
-7xTune includes and modifies open-source software. Review [LICENSE](LICENSE) and the applicable copyright, license, and third-party notices in the repository before redistributing the app or its source.
+7xTune is an independent project and is not affiliated with, funded by, authorized by, or endorsed by YouTube, Google LLC, or their affiliates. YouTube, YouTube Music, Google, and other third-party names and marks belong to their respective owners.
+
+7xTune includes and modifies open-source software. Applicable copyright notices, license texts, and third-party notices remain in the repository. Review [LICENSE](LICENSE) and the relevant notices before redistributing the app or its source.
 
 ---
 
