@@ -802,13 +802,8 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
-                val currentRoute by remember {
-                    derivedStateOf { navBackStackEntry?.destination?.route }
-                }
-
-                val inSearchScreen by remember {
-                    derivedStateOf { currentRoute?.startsWith("search/") == true }
-                }
+                val currentRoute = navBackStackEntry?.destination?.route
+                val inSearchScreen = currentRoute?.startsWith("search/") == true
                 val navigationItemRoutes =
                     remember(navigationItems) {
                         navigationItems.map { it.route }.toSet()
@@ -1261,12 +1256,8 @@ class MainActivity : FragmentActivity() {
                                                         if (navBarHeightPx == 0f) {
                                                             totalHeightPx
                                                         } else {
-                                                            // Read progress only during draw phase
-                                                            val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                            val slideOffset = totalHeightPx * progress
-                                                            val hideOffset =
-                                                                totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
-                                                            slideOffset + hideOffset
+                                                            // Keep the main navigation reachable even when the player sheet is expanded.
+                                                            totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
                                                         }
                                                 },
                                     )
