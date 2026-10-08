@@ -43,7 +43,7 @@ def clean_subject(subject: str) -> str:
 
 def category(subject: str) -> str | None:
     lowered = subject.lower()
-    prefix = re.match(r"^([a-z]+)(?:\([^)]*\))?!?:", subject, flags=re.I)
+    prefix = re.match(r"^([a-z]+)(?:\(([^)]*)\))?!?:", subject, flags=re.I)
     kind = prefix.group(1).lower() if prefix else ""
     scope = prefix.group(2).lower() if prefix and prefix.lastindex and prefix.lastindex >= 2 else ""
     if kind in {"docs", "doc", "test", "build", "ci", "chore", "style"}:
