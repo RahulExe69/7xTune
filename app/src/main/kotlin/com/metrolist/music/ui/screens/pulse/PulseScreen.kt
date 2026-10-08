@@ -68,7 +68,7 @@ fun PulseScreen() {
     val effectivelyPlayingState = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()
     val isEffectivelyPlaying = effectivelyPlayingState?.value == true
 
-    LaunchedEffect(currentSong?.id) {
+    LaunchedEffect(Unit) {
         viewModel.loadInitial(currentSong?.id)
     }
 
