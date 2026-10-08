@@ -37,7 +37,6 @@ jobs:
     timeout-minutes: 30
 
     env:
-      SEVENXTUNE_APP_NAME: 7xTune
       SEVENXTUNE_VERSION_NAME: ${{ inputs.version_name }}
       SEVENXTUNE_VERSION_CODE: ${{ 100000 + github.run_number }}
       METROLIST_BUILD_COMMIT: ${{ github.sha }}
