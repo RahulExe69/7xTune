@@ -40,7 +40,8 @@ android {
         applicationId = applicationIdOverride ?: baseApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 154
+        val versionCodeOverride = System.getenv("SEVENXTUNE_VERSION_CODE")?.toIntOrNull()
+        versionCode = versionCodeOverride ?: 154
         val versionNameOverride = System.getenv("SEVENXTUNE_VERSION_NAME")?.takeIf { it.isNotBlank() }
         versionName = versionNameOverride ?: System.getenv("MUSIFY_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "13.7.0"
         val baseVersionName = requireNotNull(versionName)
