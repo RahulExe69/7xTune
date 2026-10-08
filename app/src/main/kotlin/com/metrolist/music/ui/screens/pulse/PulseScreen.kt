@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,8 +57,8 @@ fun PulseScreen() {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current
-    val currentSong by playerConnection?.currentSong?.collectAsStateWithLifecycle()
-        ?: remember { androidx.compose.runtime.mutableStateOf(null) }
+    val currentSongState = playerConnection?.currentSong?.collectAsStateWithLifecycle()
+    val currentSong = currentSongState?.value
 
     LaunchedEffect(Unit) {
         viewModel.loadInitial()
@@ -68,20 +69,22 @@ fun PulseScreen() {
         tracks.isEmpty() -> PulseEmpty(onRetry = viewModel::refresh)
         else -> {
             val pagerState = rememberPagerState(pageCount = { tracks.size })
+            val latestTracks = rememberUpdatedState(tracks)
 
-            LaunchedEffect(pagerState, playerConnection, tracks) {
+            LaunchedEffect(pagerState, playerConnection) {
                 if (playerConnection == null) return@LaunchedEffect
                 snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPage }
                     .filter { !it.first }
                     .collect { (_, page) ->
-                        val track = tracks.getOrNull(page) ?: return@collect
+                        val currentTracks = latestTracks.value
+                        val track = currentTracks.getOrNull(page) ?: return@collect
                         playerConnection.playQueue(
                             ListQueue(
                                 title = track.song.title,
                                 items = listOf(track.song.toMediaMetadata().toMediaItem()),
                             ),
                         )
-                        if (page >= tracks.size - 4) {
+                        if (page >= currentTracks.size - 4) {
                             viewModel.loadMore(track.song.id)
                         }
                     }
