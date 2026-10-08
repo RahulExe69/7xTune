@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -32,11 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -69,6 +72,13 @@ fun PulseScreen() {
         tracks.isEmpty() -> PulseEmpty(onRetry = viewModel::refresh)
         else -> {
             val pagerState = rememberPagerState(pageCount = { tracks.size })
+            var hasSwiped by rememberSaveable { mutableStateOf(false) }
+
+            LaunchedEffect(pagerState.currentPage) {
+                if (pagerState.currentPage > 0) {
+                    hasSwiped = true
+                }
+            }
             val latestTracks = rememberUpdatedState(tracks)
 
             LaunchedEffect(pagerState, playerConnection) {
@@ -95,7 +105,19 @@ fun PulseScreen() {
                 beyondViewportPageCount = 1,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
+                val pageOffset =
+                    ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                        .coerceIn(-1f, 1f)
+                val pageScale = 1f - (abs(pageOffset) * 0.045f)
+                val pageAlpha = 1f - (abs(pageOffset) * 0.12f)
+
                 PulsePage(
+                    modifier =
+                        Modifier.graphicsLayer {
+                            scaleX = pageScale
+                            scaleY = pageScale
+                            alpha = pageAlpha
+                        },
                     track = tracks[page],
                     isLiked = currentSong?.id == tracks[page].song.id && currentSong?.song?.liked == true,
                     onLike = {
@@ -105,6 +127,20 @@ fun PulseScreen() {
                         val item = tracks[page].song.toMediaMetadata().toMediaItem()
                         playerConnection?.addToQueue(item)
                     },
+                )
+            }
+
+            if (!hasSwiped) {
+                Text(
+                    text = "↑  Swipe",
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp,
+                            ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.72f),
                 )
             }
 
@@ -124,13 +160,14 @@ fun PulseScreen() {
 @Composable
 private fun PulsePage(
     track: PulseTrack,
+    modifier: Modifier = Modifier,
     isLiked: Boolean,
     onLike: () -> Unit,
     onAddToQueue: () -> Unit,
 ) {
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .background(Color.Black),
     ) {
@@ -156,7 +193,7 @@ private fun PulsePage(
         )
 
         Text(
-            text = "PULSE",
+            text = stringResource(R.string.pulse).uppercase(),
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
