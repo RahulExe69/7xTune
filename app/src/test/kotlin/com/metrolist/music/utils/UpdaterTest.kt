@@ -23,7 +23,7 @@ class UpdaterTest {
         """.trimIndent()
 
         assertEquals(
-            "• Faster navigation between tabs\\n• Fixed mini-player delay",
+            "• Faster navigation between tabs\n• Fixed mini-player delay",
             Updater.getAppFacingNotes(releaseBody),
         )
     }
