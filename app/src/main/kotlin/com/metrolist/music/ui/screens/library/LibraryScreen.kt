@@ -211,7 +211,7 @@ private fun LibraryFilterBar(
                             if (selected) {
                                 Color.White
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                MaterialTheme.colorScheme.onSurfaceVariant
                             },
                     )
                 }
