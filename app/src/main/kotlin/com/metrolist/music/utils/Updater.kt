@@ -138,7 +138,7 @@ object Updater {
                 .filter { it.isNotBlank() && !it.startsWith("<!--") && !it.startsWith("### ") }
                 .map { it.removePrefix("- ").removePrefix("* ").trim() }
                 .filter { it.isNotBlank() }
-                .joinToString("\\n") { "• $it" }
+                .joinToString("\n") { "• $it" }
             if (notes.isNotBlank()) return notes
         }
 
