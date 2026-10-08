@@ -1231,7 +1231,7 @@ class MainActivity : FragmentActivity() {
 
                             if (!showRail && currentRoute != "wrapped") {
                                 Box {
-                                    if (activePlayerConnection != null) {
+                                    if (activePlayerConnection != null && currentRoute != Screens.Pulse.route) {
                                         BottomSheetPlayer(
                                             state = playerBottomSheetState,
                                             navController = navController,
