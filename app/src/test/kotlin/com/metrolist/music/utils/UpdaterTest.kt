@@ -29,6 +29,22 @@ class UpdaterTest {
     }
 
     @Test
+    fun removesInternalMarkersFromFullReleaseNotes() {
+        val body = """
+            ## What's new
+            <!-- 7XTUNE_APP_NOTES_START -->
+            - Faster navigation
+            <!-- 7XTUNE_APP_NOTES_END -->
+            ## Developer changelog
+            Technical details
+        """.trimIndent()
+
+        val displayed = Updater.getDisplayReleaseNotes(body)
+        assertEquals(false, displayed.contains("7XTUNE_APP_NOTES"))
+        assertEquals(true, displayed.contains("Technical details"))
+    }
+
+    @Test
     fun fallsBackToLegacyReleaseDescriptionWithoutMarkers() {
         assertEquals(
             "Legacy release notes",
