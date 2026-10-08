@@ -1803,6 +1803,8 @@ fun BottomSheetPlayer(
                                     contentDescription = null,
                                     modifier = Modifier.size(32.dp),
                                 )
+                            }
+
                             Box(
                                 modifier =
                                     Modifier
@@ -1830,8 +1832,6 @@ fun BottomSheetPlayer(
                                         }
                                     },
                                 )
-                            }
-
                             }
                         }
                     } else {
