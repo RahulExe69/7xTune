@@ -8,7 +8,6 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.HideYoutubeShortsKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
@@ -57,7 +56,6 @@ class PulseViewModel
                 try {
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-                    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
 
                     val now = LocalDateTime.now()
                     val familiarSongs = database
@@ -107,7 +105,6 @@ class PulseViewModel
                                         .filterNot { it.id == seed.id }
                                         .filterNot { hideExplicit && it.explicit }
                                         .filterNot { hideVideoSongs && it.isVideoSong }
-                                        .filterNot { hideYoutubeShorts && it.id.length < 11 }
                                         .take(12)
                                         .map {
                                             PulseTrack(
@@ -146,7 +143,6 @@ class PulseViewModel
                             loadHomeFallback(
                                 hideExplicit = hideExplicit,
                                 hideVideoSongs = hideVideoSongs,
-                                hideYoutubeShorts = hideYoutubeShorts,
                             )
                         }
 
@@ -168,7 +164,6 @@ class PulseViewModel
                 try {
                     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-                    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
                     val endpoint =
                         YouTube
                             .next(WatchEndpoint(videoId = anchorId))
@@ -182,7 +177,6 @@ class PulseViewModel
                             .filterNot { it.id in seenIds }
                             .filterNot { hideExplicit && it.explicit }
                             .filterNot { hideVideoSongs && it.isVideoSong }
-                            .filterNot { hideYoutubeShorts && it.id.length < 11 }
                             .take(12)
                             .map {
                                 PulseTrack(
@@ -212,7 +206,6 @@ class PulseViewModel
         private suspend fun loadHomeFallback(
             hideExplicit: Boolean,
             hideVideoSongs: Boolean,
-            hideYoutubeShorts: Boolean,
         ): List<PulseTrack> {
             val home = YouTube.home().getOrNull() ?: return emptyList()
             return home.sections
@@ -220,7 +213,6 @@ class PulseViewModel
                 .filterIsInstance<SongItem>()
                 .filterNot { hideExplicit && it.explicit }
                 .filterNot { hideVideoSongs && it.isVideoSong }
-                .filterNot { hideYoutubeShorts && it.id.length < 11 }
                 .distinctBy { it.id }
                 .shuffled()
                 .take(24)
