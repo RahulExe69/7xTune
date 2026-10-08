@@ -1803,6 +1803,35 @@ fun BottomSheetPlayer(
                                     contentDescription = null,
                                     modifier = Modifier.size(32.dp),
                                 )
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(0.48f)
+                                        .height(68.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ResizableIconButton(
+                                    icon =
+                                        when (repeatMode) {
+                                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                                            else -> R.drawable.repeat
+                                        },
+                                    enabled = !isListenTogetherGuest,
+                                    color = TextBackgroundColor,
+                                    modifier =
+                                        Modifier
+                                            .size(44.dp)
+                                            .alpha(
+                                                if (isListenTogetherGuest || repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f,
+                                            ),
+                                    onClick = {
+                                        if (!isListenTogetherGuest) {
+                                            playerConnection.player.toggleRepeatMode()
+                                        }
+                                    },
+                                )
+                            }
+
                             }
                         }
                     } else {
@@ -1867,35 +1896,7 @@ fun BottomSheetPlayer(
                                             if (isCasting) {
                                                 if (castIsPlaying) {
                                                     castHandler?.pause()
-                                                    Box(
-                                modifier =
-                                    Modifier
-                                        .weight(0.48f)
-                                        .height(68.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ResizableIconButton(
-                                    icon =
-                                        when (repeatMode) {
-                                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                            else -> R.drawable.repeat
-                                        },
-                                    enabled = !isListenTogetherGuest,
-                                    color = TextBackgroundColor,
-                                    modifier =
-                                        Modifier
-                                            .size(44.dp)
-                                            .alpha(
-                                                if (isListenTogetherGuest || repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f,
-                                            ),
-                                    onClick = {
-                                        if (!isListenTogetherGuest) {
-                                            playerConnection.player.toggleRepeatMode()
-                                        }
-                                    },
-                                )
-                            }
-                        } else {
+                                                } else {
                                                     castHandler?.play()
                                                 }
                                             } else if (playbackState == STATE_ENDED) {
