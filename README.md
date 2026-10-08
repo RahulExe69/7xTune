@@ -21,7 +21,7 @@ An Android music player built around YouTube Music, with discovery, a personal l
 </div>
 
 > [!NOTE]
-> 7xTune is an independently maintained project built on the open-source Metrolist codebase. It adds its own identity and user-facing experience while preserving required upstream notices and third-party attributions. See the project history and acknowledgements below for credit.
+> 7xTune is an independently maintained music player built on open-source software. It has its own identity and user-facing experience. Applicable copyright notices, license texts, and third-party notices remain in the repository.
 
 > [!WARNING]
 > **Regional availability:** YouTube Music availability depends on your region. In unsupported regions, access may require a VPN or proxy connected to a supported region.
@@ -164,40 +164,9 @@ For help, bug reports, or feature discussions, visit the [7xTune repository](htt
 
 ---
 
-## Acknowledgements
+## Open-source notices
 
-7xTune builds on the open-source **Metrolist** project and its upstream dependencies. We are grateful to the original authors, maintainers, and contributors whose work makes this project possible.
-
-- **Metrolist** — upstream project and codebase: [MetrolistGroup](https://github.com/MetrolistGroup)
-- **InnerTune** — [Zion Huang](https://github.com/z-huang) and [Malopieds](https://github.com/Malopieds)
-- **OuterTune** — [Davide Garberi](https://github.com/DD3Boh) and [Michael Zh](https://github.com/mikooomich)
-- **Better Lyrics** — synced lyrics integration: [better-lyrics.boidu.dev](https://better-lyrics.boidu.dev)
-- **metroserver** — real-time Listen Together backend: [GitHub repository](https://github.com/MetrolistGroup/metroserver)
-- **MusicRecognizer** — music recognition integration: [GitHub repository](https://github.com/aleksey-saenko/MusicRecognizer)
-- **zemer-cipher** — YouTube cipher and PoToken-related integration: [GitHub repository](https://github.com/ZemerTeam/zemer-cipher)
-
-We also thank all third-party library authors, translators, testers, and open-source contributors.
-
-### Translations
-
-Translations currently use the upstream Metrolist Weblate project. Contributions there may improve shared upstream strings, but the project is not a dedicated 7xTune translation space.
-
-- [Upstream translation project](https://hosted.weblate.org/projects/Metrolist/)
-- [Upstream translation status](https://hosted.weblate.org/engage/metrolist/)
-
-### Contributors
-
-<a href="https://github.com/RahulExe69/7xTune/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=RahulExe69/7xTune" alt="7xTune GitHub contributors" />
-</a>
-
----
-
-## Licensing & disclaimer
-
-7xTune is an independent project and is **not affiliated with, funded by, authorized by, or endorsed by** YouTube, Google LLC, Metrolist Group, or their affiliates.
-
-YouTube, YouTube Music, Google, and other third-party names and marks belong to their respective owners. The project includes work from Metrolist and other open-source projects; their copyright notices, licenses, and attribution requirements remain applicable. See [LICENSE](LICENSE) and the relevant third-party notices in the repository.
+7xTune includes and modifies open-source software. Review [LICENSE](LICENSE) and the applicable copyright, license, and third-party notices in the repository before redistributing the app or its source.
 
 ---
 
