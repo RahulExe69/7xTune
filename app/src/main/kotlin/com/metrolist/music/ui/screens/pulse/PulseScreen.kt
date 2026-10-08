@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Timeline
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
@@ -67,46 +68,116 @@ fun PulseScreen() {
     val currentSong = currentSongState?.value
     val effectivelyPlayingState = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()
     val isEffectivelyPlaying = effectivelyPlayingState?.value == true
+    val queueWindowsState =
+        playerConnection?.queueWindows?.collectAsStateWithLifecycle(initialValue = emptyList())
+    val queueWindows = queueWindowsState?.value.orEmpty()
+    val currentWindowIndexState =
+        playerConnection?.currentWindowIndex?.collectAsStateWithLifecycle(initialValue = -1)
+    val currentWindowIndex = currentWindowIndexState?.value ?: -1
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(currentSong?.id) {
         viewModel.loadInitial(currentSong?.id)
+
+        val shouldSeedRadio =
+            currentSong != null &&
+                runCatching {
+                    val player = playerConnection?.player ?: return@runCatching false
+                    player.currentMediaItemIndex < 0 ||
+                        player.currentMediaItemIndex + 1 >= player.mediaItemCount
+                }.getOrDefault(true)
+
+        if (shouldSeedRadio) {
+            playerConnection?.startRadioSeamlessly()
+        }
     }
 
     when {
-        isLoading && tracks.isEmpty() -> PulseLoading()
-        tracks.isEmpty() -> PulseEmpty(onRetry = { viewModel.refresh(currentSong?.id) })
+        isLoading && tracks.isEmpty() && queueWindows.isEmpty() -> PulseLoading()
+        tracks.isEmpty() && queueWindows.isEmpty() -> PulseEmpty(onRetry = {
+            viewModel.refresh(currentSong?.id)
+            playerConnection?.startRadioSeamlessly()
+        })
         else -> {
-            val pagerState = rememberPagerState(pageCount = { tracks.size })
-            var hasSwiped by rememberSaveable { mutableStateOf(false) }
+            val mixTracks =
+                remember(queueWindows, currentWindowIndex) {
+                    val startIndex =
+                        currentWindowIndex
+                            .takeIf { it >= 0 }
+                            ?: queueWindows.indexOfFirst { it.mediaItem.mediaId == currentSong?.id }
 
-            LaunchedEffect(pagerState.currentPage) {
-                if (pagerState.currentPage > 0) {
-                    hasSwiped = true
+                    queueWindows
+                        .drop(startIndex.coerceAtLeast(0))
+                        .mapNotNull { window ->
+                            window.mediaItem.metadata?.let { metadata ->
+                                PulseTrack(
+                                    song = metadata.toYTItem(),
+                                    reason =
+                                        if (metadata.id == currentSong?.id) {
+                                            "Now playing"
+                                        } else {
+                                            "From your current mix"
+                                        },
+                                )
+                            }
+                        }
+                        .distinctBy { it.song.id }
                 }
-            }
-            val latestTracks = rememberUpdatedState(tracks)
-            val latestCurrentSong = rememberUpdatedState(currentSong)
 
-            LaunchedEffect(pagerState, playerConnection) {
-                if (playerConnection == null) return@LaunchedEffect
-                snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPage }
-                    .filter { !it.first }
-                    .collect { (_, page) ->
-                        val currentTracks = latestTracks.value
-                        val track = currentTracks.getOrNull(page) ?: return@collect
-                        if (track.song.id != latestCurrentSong.value?.id) {
-                            playerConnection.playQueue(
-                                ListQueue(
-                                    title = track.song.title,
-                                    items = listOf(track.song.toMediaMetadata().toMediaItem()),
-                                ),
-                            )
-                        }
-                        if (page >= currentTracks.size - 4) {
-                            viewModel.loadMore(track.song.id)
-                        }
+            val displayTracks =
+                if (mixTracks.size >= 2) {
+                    mixTracks
+                } else {
+                    tracks
+                }
+
+            if (displayTracks.isEmpty()) {
+                PulseLoading()
+            } else {
+                val pagerState = rememberPagerState(pageCount = { displayTracks.size })
+                var hasSwiped by rememberSaveable { mutableStateOf(false) }
+
+                LaunchedEffect(pagerState.currentPage) {
+                    if (pagerState.currentPage > 0) {
+                        hasSwiped = true
                     }
-            }
+                }
+
+                LaunchedEffect(pagerState, currentSong?.id, displayTracks) {
+                    val currentId = currentSong?.id ?: return@LaunchedEffect
+                    val targetPage = displayTracks.indexOfFirst { it.song.id == currentId }
+                    if (targetPage >= 0 && targetPage != pagerState.currentPage) {
+                        pagerState.animateScrollToPage(targetPage)
+                    }
+                }
+
+                val latestTracks = rememberUpdatedState(displayTracks)
+                val latestCurrentSong = rememberUpdatedState(currentSong)
+
+                LaunchedEffect(pagerState, playerConnection, mixTracks) {
+                    if (playerConnection == null) return@LaunchedEffect
+                    snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPage }
+                        .filter { !it.first }
+                        .collect { (_, page) ->
+                            val currentTracks = latestTracks.value
+                            val track = currentTracks.getOrNull(page) ?: return@collect
+                            if (track.song.id != latestCurrentSong.value?.id) {
+                                if (mixTracks.size >= 2) {
+                                    playerConnection.playMediaItemById(track.song.id)
+                                } else {
+                                    playerConnection.playQueue(
+                                        ListQueue(
+                                            title = track.song.title,
+                                            items = listOf(track.song.toMediaMetadata().toMediaItem()),
+                                        ),
+                                    )
+                                }
+                            }
+
+                            if (mixTracks.size < 2 && page >= currentTracks.size - 4) {
+                                viewModel.loadMore(track.song.id)
+                            }
+                        }
+                }
 
             VerticalPager(
                 state = pagerState,
@@ -126,10 +197,10 @@ fun PulseScreen() {
                             scaleY = pageScale
                             alpha = pageAlpha
                         },
-                    track = tracks[page],
+                    track = displayTracks[page],
                     isCurrentPage = page == pagerState.currentPage,
-                    isPlaying = isEffectivelyPlaying && currentSong?.id == tracks[page].song.id,
-                    isLiked = currentSong?.id == tracks[page].song.id && currentSong?.song?.liked == true,
+                    isPlaying = isEffectivelyPlaying && currentSong?.id == displayTracks[page].song.id,
+                    isLiked = currentSong?.id == displayTracks[page].song.id && currentSong?.song?.liked == true,
                     onLike = {
                         playerConnection?.toggleLike()
                     },
@@ -143,31 +214,32 @@ fun PulseScreen() {
                 )
             }
 
-            if (!hasSwiped) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Text(
-                        text = "↑  Swipe",
+                if (!hasSwiped) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Text(
+                            text = "↑  Swipe",
+                            modifier =
+                                Modifier.padding(
+                                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp,
+                                ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.72f),
+                        )
+                    }
+                }
+
+                if (isLoadingMore) {
+                    CircularProgressIndicator(
                         modifier =
-                            Modifier.padding(
-                                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp,
-                            ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.72f),
+                            Modifier
+                                .padding(WindowInsets.statusBars.asPaddingValues())
+                                .size(18.dp),
+                        strokeWidth = 2.dp,
                     )
                 }
-            }
-
-            if (isLoadingMore) {
-                CircularProgressIndicator(
-                    modifier =
-                        Modifier
-                            .padding(WindowInsets.statusBars.asPaddingValues())
-                            .size(18.dp),
-                    strokeWidth = 2.dp,
-                )
             }
         }
     }
@@ -225,7 +297,10 @@ private fun PulsePage(
                         .align(Alignment.Center)
                         .size(72.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.28f)),
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .graphicsLayer {
+                            alpha = if (isPlaying) 0f else 1f
+                        },
             ) {
                 Icon(
                     painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
