@@ -1446,22 +1446,21 @@ class MainActivity : FragmentActivity() {
                             progress = updateProgress,
                             errorMessage = updateError,
                             onUpdate = {
-                                if (isUpdating) {
-                                    return@onUpdate
-                                }
-                                updateError = null
-                                updateProgress = 0
-                                isUpdating = true
-                                lifecycleScope.launch {
-                                    UpdateInstaller
-                                        .downloadAndInstall(this@MainActivity, update.downloadUrl) {
-                                            updateProgress = it
-                                        }
-                                        .onFailure {
-                                            isUpdating = false
-                                            updateError =
-                                                it.message ?: "The update could not be downloaded."
-                                        }
+                                if (!isUpdating) {
+                                    updateError = null
+                                    updateProgress = 0
+                                    isUpdating = true
+                                    lifecycleScope.launch {
+                                        UpdateInstaller
+                                            .downloadAndInstall(this@MainActivity, update.downloadUrl) {
+                                                updateProgress = it
+                                            }
+                                            .onFailure {
+                                                isUpdating = false
+                                                updateError =
+                                                    it.message ?: "The update could not be downloaded."
+                                            }
+                                    }
                                 }
                             },
                             onExit = {
