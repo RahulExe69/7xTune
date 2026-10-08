@@ -8,6 +8,7 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
+import com.metrolist.music.R
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
@@ -181,7 +182,7 @@ class PulseViewModel
                             .map {
                                 PulseTrack(
                                     song = it,
-                                    reason = "Picked from your current Pulse lane",
+                                    reason = context.getString(R.string.pulse_reason_current_lane),
                                 )
                             }
 
@@ -244,7 +245,7 @@ class PulseViewModel
                 .map {
                     PulseTrack(
                         song = it,
-                        reason = "Fresh from YouTube Music",
+                        reason = context.getString(R.string.pulse_reason_fresh),
                     )
                 }
         }
