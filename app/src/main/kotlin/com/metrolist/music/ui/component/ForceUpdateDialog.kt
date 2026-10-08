@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
@@ -48,7 +49,9 @@ fun ForceUpdateDialog(
         ),
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.94f),
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 640.dp),
             shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 8.dp,
         ) {
@@ -104,7 +107,6 @@ fun ForceUpdateDialog(
                     text = releaseNotes.ifBlank { "Performance improvements and bug fixes." },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
