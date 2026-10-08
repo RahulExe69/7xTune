@@ -1,6 +1,9 @@
 name: PR Verify Marathon Temp
 
 on:
+  push:
+    branches:
+      - feat/pulse-player-marathon
   pull_request:
     branches:
       - main
