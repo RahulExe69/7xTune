@@ -1446,7 +1446,9 @@ class MainActivity : FragmentActivity() {
                             progress = updateProgress,
                             errorMessage = updateError,
                             onUpdate = {
-                                if (isUpdating) return@ForceUpdateDialog
+                                if (isUpdating) {
+                                    return@onUpdate
+                                }
                                 updateError = null
                                 updateProgress = 0
                                 isUpdating = true
