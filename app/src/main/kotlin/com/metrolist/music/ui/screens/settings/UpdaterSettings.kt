@@ -128,48 +128,70 @@ fun UpdaterScreen(
             items =
                 listOf(
                     Material3SettingsItem(
-                        title = { Text(stringResource(R.string.automatic_updates_title)) },
-                        description = { Text(stringResource(R.string.automatic_updates_description)) },
+                        title = {
+                            Text(
+                                stringResource(
+                                    if (BuildConfig.DEBUG) {
+                                        R.string.debug_updates_title
+                                    } else {
+                                        R.string.automatic_updates_title
+                                    },
+                                ),
+                            )
+                        },
+                        description = {
+                            Text(
+                                stringResource(
+                                    if (BuildConfig.DEBUG) {
+                                        R.string.debug_updates_description
+                                    } else {
+                                        R.string.automatic_updates_description
+                                    },
+                                ),
+                            )
+                        },
                         icon = painterResource(R.drawable.update),
                     ),
                 ),
         )
 
-        Spacer(Modifier.height(16.dp))
+        if (!BuildConfig.DEBUG) {
+            Spacer(Modifier.height(16.dp))
 
-        Material3SettingsGroup(
-            title = stringResource(R.string.check_for_updates_title),
-            items =
-                listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.refresh),
-                        title = {
-                            if (isChecking) {
-                                Text(stringResource(R.string.checking_for_updates))
-                            } else if (latestVersion != null) {
-                                Text(stringResource(R.string.latest_version_format, latestVersion!!))
-                            } else {
-                                Text(stringResource(R.string.check_for_updates_button))
-                            }
-                        },
-                        trailingContent = {
-                            if (isChecking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.padding(end = 16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else if (updateAvailable) {
-                                Icon(
-                                    painter = painterResource(R.drawable.download),
-                                    contentDescription = stringResource(R.string.update_available_title),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        },
-                        onClick = { if (!isChecking) performManualCheck() },
+            Material3SettingsGroup(
+                title = stringResource(R.string.check_for_updates_title),
+                items =
+                    listOf(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.refresh),
+                            title = {
+                                if (isChecking) {
+                                    Text(stringResource(R.string.checking_for_updates))
+                                } else if (latestVersion != null) {
+                                    Text(stringResource(R.string.latest_version_format, latestVersion!!))
+                                } else {
+                                    Text(stringResource(R.string.check_for_updates_button))
+                                }
+                            },
+                            trailingContent = {
+                                if (isChecking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.padding(end = 16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else if (updateAvailable) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.download),
+                                        contentDescription = stringResource(R.string.update_available_title),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                            onClick = { if (!isChecking) performManualCheck() },
+                        ),
                     ),
-                ),
-        )
+            )
+        }
 
         checkError?.let {
             Spacer(Modifier.height(12.dp))
