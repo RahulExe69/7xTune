@@ -123,6 +123,30 @@ object Updater {
     }
 
     /**
+     * Extract only the Play Store-style, user-facing notes from a release body.
+     * The complete GitHub changelog remains available to the in-app release history.
+     */
+    fun getAppFacingNotes(description: String): String {
+        val startMarker = "<!-- 7XTUNE_APP_NOTES_START -->"
+        val endMarker = "<!-- 7XTUNE_APP_NOTES_END -->"
+        val start = description.indexOf(startMarker)
+        val end = description.indexOf(endMarker)
+        if (start >= 0 && end > start) {
+            val notes = description.substring(start + startMarker.length, end)
+                .lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotBlank() && !it.startsWith("<!--") && !it.startsWith("### ") }
+                .map { it.removePrefix("- ").removePrefix("* ").trim() }
+                .filter { it.isNotBlank() }
+                .joinToString("\\n") { "• $it" }
+            if (notes.isNotBlank()) return notes
+        }
+
+        return description.substringBefore("## Developer changelog").trim()
+            .ifBlank { "Performance improvements and bug fixes." }
+    }
+
+    /**
      * Fetch latest release from GitHub API
      */
     suspend fun getLatestRelease(forceRefresh: Boolean = false): Result<ReleaseInfo> =
