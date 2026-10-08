@@ -1856,7 +1856,7 @@ fun HomeScreen(
                                                     playerConnection.playQueue(
                                                         ListQueue(
                                                             title = quickPicksTitle,
-                                                            items = quickPicks.distinctBy { it.id }.map { it.toMediaMetadata().toMediaItem() },
+                                                            items = quickPicks.distinctBy { it.id }.mapNotNull { (it as? SongItem)?.toMediaItem() },
                                                         ),
                                                     )
                                                 }
