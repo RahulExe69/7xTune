@@ -828,7 +828,12 @@ class MainActivity : FragmentActivity() {
                     }
 
                 val navigationBarHeight by animateDpAsState(
-                    targetValue = if (shouldShowNavigationBar && !showRail) NavigationBarHeight else 0.dp,
+                    targetValue =
+                        if (shouldShowNavigationBar && !showRail && !playerBottomSheetState.isExpanded) {
+                            NavigationBarHeight
+                        } else {
+                            0.dp
+                        },
                     animationSpec = NavigationBarAnimationSpec,
                     label = "navBarHeight",
                 )
