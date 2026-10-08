@@ -294,8 +294,10 @@ class PlayerConnection(
                 return
             }
 
-            val index = player.mediaItems.indexOfFirst { it.mediaId == mediaId }
-            if (index >= 0) {
+            val index =
+                (0 until player.mediaItemCount)
+                    .firstOrNull { player.getMediaItemAt(it).mediaId == mediaId }
+            if (index != null) {
                 player.seekTo(index, 0L)
                 player.playWhenReady = true
             }
