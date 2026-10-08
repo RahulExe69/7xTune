@@ -32,7 +32,6 @@ concurrency:
 jobs:
   build:
     name: Build ${{ inputs.build_type }} APK
-    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
