@@ -101,14 +101,8 @@ fun PulseScreen() {
         })
         else -> {
             val mixTracks =
-                remember(queueWindows, currentWindowIndex) {
-                    val startIndex =
-                        currentWindowIndex
-                            .takeIf { it >= 0 }
-                            ?: queueWindows.indexOfFirst { it.mediaItem.mediaId == currentSong?.id }
-
+                remember(queueWindows, currentPlaybackId) {
                     queueWindows
-                        .drop(startIndex.coerceAtLeast(0))
                         .mapNotNull { window ->
                             window.mediaItem.metadata?.let { metadata ->
                                 PulseTrack(
@@ -135,7 +129,15 @@ fun PulseScreen() {
             if (displayTracks.isEmpty()) {
                 PulseLoading()
             } else {
-                val pagerState = rememberPagerState(pageCount = { displayTracks.size })
+                val initialPage =
+                    remember(displayTracks, currentPlaybackId) {
+                        displayTracks.indexOfFirst { it.song.id == currentPlaybackId }.coerceAtLeast(0)
+                    }
+                val pagerState =
+                    rememberPagerState(
+                        initialPage = initialPage,
+                        pageCount = { displayTracks.size },
+                    )
                 var hasSwiped by rememberSaveable { mutableStateOf(false) }
 
                 LaunchedEffect(pagerState.currentPage) {
