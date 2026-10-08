@@ -264,6 +264,9 @@
 
     <!-- Settings -->
     <string name="settings">Settings</string>
+    <string name="settings_7xtune_subtitle">Shape how 7xTune looks, sounds and behaves.</string>
+    <string name="profile_7xtune">7xTune Profile</string>
+    <string name="profile_7xtune_subtitle">Your playlists, albums, artists and saved listening space.</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_desc">Customize your app theme</string>
