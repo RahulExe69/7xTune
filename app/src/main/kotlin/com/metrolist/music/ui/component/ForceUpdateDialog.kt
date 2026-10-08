@@ -21,6 +21,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.DialogProperties
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +38,9 @@ fun ForceUpdateDialog(
     currentVersion: String,
     latestVersion: String,
     releaseNotes: String,
+    isUpdating: Boolean,
+    progress: Int,
+    errorMessage: String?,
     onUpdate: () -> Unit,
     onExit: () -> Unit,
 ) {
@@ -112,11 +116,34 @@ fun ForceUpdateDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
+                if (isUpdating) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LinearProgressIndicator(
+                            progress = { if (progress > 0) progress / 100f else 0f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = if (progress > 0) "Downloading update… $progress%" else "Preparing update…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                errorMessage?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
                 Button(
                     onClick = onUpdate,
+                    enabled = !isUpdating,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Update now")
+                    Text(if (errorMessage == null) "Update now" else "Retry update")
                 }
             }
         }
