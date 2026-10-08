@@ -52,7 +52,11 @@ class PulseViewModel
         private val seenIds = linkedSetOf<String>()
 
         fun loadInitial(currentSongId: String? = null) {
-            if (_isLoading.value || _tracks.value.isNotEmpty()) return
+            if (_isLoading.value) return
+            if (_tracks.value.isNotEmpty()) {
+                syncCurrentSong(currentSongId)
+                return
+            }
             viewModelScope.launch(Dispatchers.IO) {
                 _isLoading.value = true
                 try {
@@ -187,6 +191,35 @@ class PulseViewModel
                     Timber.tag("PulseViewModel").e(e, "Failed to build Pulse feed")
                 } finally {
                     _isLoading.value = false
+                }
+            }
+        }
+
+        private fun syncCurrentSong(currentSongId: String?) {
+            if (currentSongId.isNullOrBlank() ||
+                _tracks.value.firstOrNull()?.song?.id == currentSongId
+            ) {
+                return
+            }
+
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    val currentSong =
+                        database.song(currentSongId).first()
+                            ?.takeUnless { it.song.isEpisode }
+                            ?: return@launch
+                    val currentTrack =
+                        PulseTrack(
+                            song = currentSong.toMediaMetadata().toYTItem(),
+                            reason = context.getString(R.string.pulse_reason_now_playing),
+                        )
+
+                    _tracks.value =
+                        listOf(currentTrack) +
+                            _tracks.value.filterNot { it.song.id == currentSongId }
+                    seenIds.add(currentSongId)
+                } catch (e: Exception) {
+                    Timber.tag("PulseViewModel").w(e, "Failed to sync current playback into Pulse")
                 }
             }
         }
