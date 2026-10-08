@@ -43,7 +43,7 @@ def clean_subject(subject: str) -> str:
 
 def category(subject: str) -> str | None:
     lowered = subject.lower()
-    if re.search(r"\\b(release notes?|app-facing|markers?|parser|generator|workflow|github actions|build pipeline)\\b", lowered):
+    if re.search(r"\b(release notes?|app-facing|markers?|parser|generator|workflow|github actions|build pipeline)\b", lowered):
         return None
     prefix = re.match(r"^([a-z]+)(?:\(([^)]*)\))?!?:", subject, flags=re.I)
     kind = prefix.group(1).lower() if prefix else ""
