@@ -17,7 +17,31 @@ if [[ "${BUILD_TYPE}" != "debug" && "${BUILD_TYPE}" != "release" ]]; then
   exit 1
 fi
 
-VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+IFS="." read -r MAJOR_RAW MINOR_RAW PATCH_RAW <<< "${SEVENXTUNE_VERSION_NAME}"
+
+# Encode MAJOR.MINOR.PATCH deterministically, matching Rock-Boys:
+# 1.0.8 -> 1000008, 1.1.0 -> 1001000, 10.0.0 -> 10000000.
+# Parse explicitly as base 10 so versions such as 1.08.0 cannot trigger
+# Bash's leading-zero/octal arithmetic behavior.
+if [[ "${#MAJOR_RAW}" -gt 4 || "${#MINOR_RAW}" -gt 3 || "${#PATCH_RAW}" -gt 3 ]]; then
+  echo "::error::Version component is too large for the supported versionCode scheme."
+  exit 1
+fi
+MAJOR=$((10#${MAJOR_RAW}))
+MINOR=$((10#${MINOR_RAW}))
+PATCH=$((10#${PATCH_RAW}))
+
+if (( MINOR >= 1000 || PATCH >= 1000 )); then
+  echo "::error::Minor and patch version components must each be below 1000."
+  exit 1
+fi
+
+VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+if (( VERSION_CODE <= 0 || VERSION_CODE > 2100000000 )); then
+  echo "::error::Calculated Android versionCode ${VERSION_CODE} is outside Android's supported range."
+  exit 1
+fi
+
 export SEVENXTUNE_VERSION_CODE="${VERSION_CODE}"
 
 SOURCE_TAG="7xtune-v${SEVENXTUNE_VERSION_NAME}"
