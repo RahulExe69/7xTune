@@ -69,15 +69,14 @@ jobs:
             echo "::error::Version name is required. Enter a MAJOR.MINOR.PATCH version such as 14.0.0."
             exit 1
           fi
-          if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+.[0-9]+.[0-9]+$ ]]; then
+          if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Version must use MAJOR.MINOR.PATCH format, such as 14.0.0."
             exit 1
           fi
           echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${{ inputs.build_type }})"
           echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
 
-      - name: Prepare persistent release signing key
-        if: ${{ inputs.build_type == 'release' }}
+      - name: Prepare persistent signing key
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -87,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           for required in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [[ -z "${$required}" ]]; then
+            if [[ -z "${!required}" ]]; then
               echo "::error::Missing release signing secret: $required"
               exit 1
             fi
@@ -104,6 +103,10 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          METROLIST_DEBUG_KEYSTORE_PATH: ${{ github.workspace }}/app/keystore/release.keystore
+          METROLIST_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          METROLIST_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          METROLIST_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [[ "${{ inputs.build_type }}" == "debug" ]]; then
@@ -182,7 +185,12 @@ jobs:
             gh release edit "${TAG}" --repo "${PUBLIC_RELEASE_REPO}" --title "${TITLE}" --notes "${NOTES}" --latest
           else
             echo "Creating ${TAG} release in ${PUBLIC_RELEASE_REPO}..."
-            gh release create "${TAG}" "artifacts/${APK_FILE}"               --repo "${PUBLIC_RELEASE_REPO}"               --target main               --title "${TITLE}"               --notes "${NOTES}"               --latest
+            gh release create "${TAG}" "artifacts/${APK_FILE}" \
+              --repo "${PUBLIC_RELEASE_REPO}" \
+              --target main \
+              --title "${TITLE}" \
+              --notes "${NOTES}" \
+              --latest
           fi
 
           echo "Published: https://github.com/${PUBLIC_RELEASE_REPO}/releases/tag/${TAG}"
