@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${BUILD_TYPE:?BUILD_TYPE is required}"
+: "${SEVENXTUNE_VERSION_NAME:?SEVENXTUNE_VERSION_NAME is required}"
+
+if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "::error::Version must use MAJOR.MINOR.PATCH format, such as 14.0.0."
+  exit 1
+fi
+
+if [[ "${BUILD_TYPE}" != "debug" && "${BUILD_TYPE}" != "release" ]]; then
+  echo "::error::BUILD_TYPE must be debug or release."
+  exit 1
+fi
+
+VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+export SEVENXTUNE_VERSION_CODE="${VERSION_CODE}"
+
+echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${BUILD_TYPE})"
+echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
+
+for required in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+  if [[ -z "${!required:-}" ]]; then
+    echo "::error::Missing signing secret: ${required}"
+    exit 1
+  fi
+done
+
+mkdir -p app/keystore artifacts
+printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > app/keystore/release.keystore
+test -s app/keystore/release.keystore
+chmod 600 app/keystore/release.keystore
+
+export STORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+export KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+export KEY_PASSWORD="${ANDROID_KEY_PASSWORD}"
+export METROLIST_DEBUG_KEYSTORE_PATH="${GITHUB_WORKSPACE}/app/keystore/release.keystore"
+export METROLIST_DEBUG_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+export METROLIST_DEBUG_KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+export METROLIST_DEBUG_KEY_PASSWORD="${ANDROID_KEY_PASSWORD}"
+export LASTFM_API_KEY="${LASTFM_API_KEY:-}"
+export LASTFM_SECRET="${LASTFM_SECRET:-}"
+
+if [[ "${BUILD_TYPE}" == "debug" ]]; then
+  ./gradlew --no-daemon --console=plain assembleGmsDebug --warning-mode summary
+  APK_SOURCE="$(find app/build/outputs/apk/gms/debug -maxdepth 1 -type f -name '*.apk' ! -name '*-androidTest*.apk' | head -n 1)"
+  [[ -n "${APK_SOURCE}" ]] || { echo "::error::Debug APK was not generated."; exit 1; }
+  APK_FILE="7xTune-v${SEVENXTUNE_VERSION_NAME}-debug.apk"
+else
+  ./gradlew --no-daemon --console=plain assembleGmsRelease --warning-mode summary
+  APK_SOURCE="$(find app/build/outputs/apk/gms/release -type f -name '*.apk' ! -name '*-unsigned.apk' | head -n 1)"
+  if [[ -z "${APK_SOURCE}" ]]; then
+    echo "::error::Signed release APK was not generated."
+    find app/build/outputs/apk/gms/release -maxdepth 2 -type f -name '*.apk' -print
+    exit 1
+  fi
+  BUILD_TOOLS_DIR="$(find "${ANDROID_HOME}/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)"
+  "${BUILD_TOOLS_DIR}/apksigner" verify --verbose "${APK_SOURCE}"
+  "${BUILD_TOOLS_DIR}/apksigner" verify --print-certs "${APK_SOURCE}"
+  APK_FILE="7xTune-v${SEVENXTUNE_VERSION_NAME}-release.apk"
+fi
+
+cp "${APK_SOURCE}" "artifacts/${APK_FILE}"
+sha256sum "artifacts/${APK_FILE}" | tee "artifacts/${APK_FILE}.sha256"
+echo "APK_FILE=${APK_FILE}" >> "${GITHUB_ENV}"
+
+if [[ "${BUILD_TYPE}" == "release" ]]; then
+  : "${RELEASE_REPO_TOKEN:?RELEASE_REPO_TOKEN is required}"
+  export GH_TOKEN="${RELEASE_REPO_TOKEN}"
+
+  TAG="v${SEVENXTUNE_VERSION_NAME}"
+  TITLE="7xTune v${SEVENXTUNE_VERSION_NAME}"
+
+  if [[ -n "${RELEASE_NOTES:-}" ]]; then
+    NOTES="${RELEASE_NOTES}"
+  else
+    NOTES="7xTune ${SEVENXTUNE_VERSION_NAME}
+
+### Build
+- GMS release APK
+- Package: com.sevenx.tune
+- Android versionCode: ${SEVENXTUNE_VERSION_CODE}
+- Signed with the persistent 7xTune release key."
+  fi
+
+  if gh release view "${TAG}" --repo "RahulExe69/7xTune-Release" >/dev/null 2>&1; then
+    gh release upload "${TAG}" "artifacts/${APK_FILE}" --repo "RahulExe69/7xTune-Release" --clobber
+    gh release edit "${TAG}" --repo "RahulExe69/7xTune-Release" --title "${TITLE}" --notes "${NOTES}" --latest
+  else
+    gh release create "${TAG}" "artifacts/${APK_FILE}"       --repo "RahulExe69/7xTune-Release"       --target main       --title "${TITLE}"       --notes "${NOTES}"       --latest
+  fi
+
+  {
+    echo "## 7xTune build"
+    echo ""
+    echo "- Channel: release"
+    echo "- Version: ${SEVENXTUNE_VERSION_NAME}"
+    echo "- Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
+    echo "- APK: ${APK_FILE}"
+    echo "- Distribution: RahulExe69/7xTune-Release"
+    echo "- App ID: com.sevenx.tune"
+  } >> "${GITHUB_STEP_SUMMARY}"
+else
+  : "${GITHUB_TOKEN:?GITHUB_TOKEN is required}"
+  export GH_TOKEN="${GITHUB_TOKEN}"
+
+  TAG="debug-v${SEVENXTUNE_VERSION_NAME}-run-${GITHUB_RUN_NUMBER}"
+  TITLE="7xTune Debug v${SEVENXTUNE_VERSION_NAME} (run ${GITHUB_RUN_NUMBER})"
+  NOTES="Private Debug build for testing only.
+
+- App ID: com.sevenx.tune.debug
+- Android versionCode: ${SEVENXTUNE_VERSION_CODE}
+- Not a production release; production force updates are disabled."
+
+  gh release create "${TAG}"     "artifacts/${APK_FILE}"     "artifacts/${APK_FILE}.sha256"     --repo "${GITHUB_REPOSITORY}"     --target "${GITHUB_SHA}"     --title "${TITLE}"     --notes "${NOTES}"     --prerelease
+
+  APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_FILE}"
+
+  {
+    echo "## 7xTune build"
+    echo ""
+    echo "- Channel: debug"
+    echo "- Version: ${SEVENXTUNE_VERSION_NAME}"
+    echo "- Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
+    echo "- APK: ${APK_FILE}"
+    echo "- Distribution: private Debug release in ${GITHUB_REPOSITORY}"
+    echo "- Direct APK: ${APK_URL}"
+    echo "- App ID: com.sevenx.tune.debug"
+    echo "- Production updater: disabled"
+  } >> "${GITHUB_STEP_SUMMARY}"
+fi
