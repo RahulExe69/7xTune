@@ -69,7 +69,7 @@ jobs:
             echo "::error::Version name is required. Enter a MAJOR.MINOR.PATCH version such as 14.0.0."
             exit 1
           fi
-          if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+.[0-9]+.[0-9]+$ ]]; then
+          if [[ ! "${SEVENXTUNE_VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Version must use MAJOR.MINOR.PATCH format, such as 14.0.0."
             exit 1
           fi
@@ -77,7 +77,6 @@ jobs:
           echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
 
       - name: Prepare persistent signing key
-        shell: bash
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -87,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           for required in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [[ -z "${$required}" ]]; then
+            if [[ -z "${!required}" ]]; then
               echo "::error::Missing release signing secret: $required"
               exit 1
             fi
