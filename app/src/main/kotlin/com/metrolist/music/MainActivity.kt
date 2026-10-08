@@ -1441,7 +1441,7 @@ class MainActivity : FragmentActivity() {
                         ForceUpdateDialog(
                             currentVersion = BuildConfig.BASE_VERSION_NAME,
                             latestVersion = update.release.versionName,
-                            releaseNotes = update.release.description,
+                            releaseNotes = Updater.getAppFacingNotes(update.release.description),
                             isUpdating = isUpdating,
                             progress = updateProgress,
                             errorMessage = updateError,

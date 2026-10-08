@@ -207,8 +207,7 @@ fun AccountSettings(
                     var accountEmailValue = ""
                     var accountChannelHandleValue = ""
 
-                    data.split("
-").forEach {
+                    data.split("\n").forEach {
                         when {
                             it.startsWith("***INNERTUBE COOKIE*** =") -> cookie = it.substringAfter("=")
                             it.startsWith("***VISITOR DATA*** =") -> visitorDataValue = it.substringAfter("=")
