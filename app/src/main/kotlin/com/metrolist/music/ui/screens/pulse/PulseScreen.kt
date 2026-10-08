@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.Timeline
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
@@ -124,7 +123,7 @@ fun PulseScreen() {
                 }
 
             val displayTracks =
-                if (mixTracks.size >= 2) {
+                if (mixTracks.isNotEmpty()) {
                     mixTracks
                 } else {
                     tracks
@@ -205,7 +204,7 @@ fun PulseScreen() {
                         playerConnection?.toggleLike()
                     },
                     onAddToQueue = {
-                        val item = tracks[page].song.toMediaMetadata().toMediaItem()
+                        val item = displayTracks[page].song.toMediaMetadata().toMediaItem()
                         playerConnection?.addToQueue(item)
                     },
                     onTogglePlayPause = {
