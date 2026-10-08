@@ -39,8 +39,8 @@ object Updater {
     private var cachedAllReleases: List<ReleaseInfo> = emptyList()
     
     private const val CHECK_INTERVAL_MILLIS = 2 * 60 * 60 * 1000L // 2 hours
-    private const val GITHUB_API_BASE = "https://api.github.com/repos/RahulExe69/7xTune"
-    private const val KMP_LATEST_RELEASE_URL = "https://api.github.com/repos/RahulExe69/7xTune/releases/latest"
+    private const val GITHUB_API_BASE = "https://api.github.com/repos/RahulExe69/7xTune-Release"
+    private const val KMP_LATEST_RELEASE_URL = "https://api.github.com/repos/RahulExe69/7xTune-Release/releases/latest"
     private val KMP_APK_NAMES = setOf("7xTune-universal-gms.apk", "Musify-universal-gms.apk")
 
     /**
@@ -139,7 +139,7 @@ object Updater {
                 
                 val releaseInfo = ReleaseInfo(
                     tagName = json.getString("tag_name"),
-                    versionName = json.getString("name"),
+                    versionName = json.getString("tag_name").removePrefix("v"),
                     description = json.getString("body"),
                     releaseDate = json.getString("published_at"),
                     assets = parseAssets(json.getJSONArray("assets"))
@@ -179,7 +179,7 @@ object Updater {
                         val releaseObj = json.getJSONObject(i)
                         releases.add(ReleaseInfo(
                             tagName = releaseObj.getString("tag_name"),
-                            versionName = releaseObj.getString("name"),
+                            versionName = releaseObj.getString("tag_name").removePrefix("v"),
                             description = releaseObj.getString("body"),
                             releaseDate = releaseObj.getString("published_at"),
                             assets = parseAssets(releaseObj.getJSONArray("assets"))
@@ -230,7 +230,8 @@ object Updater {
     }
 
     /**
-     * Check if update is needed (respects 2-hour cache)
+     * Check whether the latest public release is newer than this installation.
+     * The caller can force a fresh GitHub check for startup/force-update behavior.
      */
     suspend fun checkForUpdate(forceRefresh: Boolean = false): Result<Pair<ReleaseInfo?, Boolean>> =
         withContext(Dispatchers.IO) {
