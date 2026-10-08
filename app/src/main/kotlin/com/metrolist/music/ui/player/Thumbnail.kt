@@ -521,7 +521,7 @@ private fun ThumbnailHeader(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.more_horiz),
-                    contentDescription = stringResource(R.string.more_options),
+                    contentDescription = null,
                     tint = textColor,
                 )
             }
