@@ -38,7 +38,6 @@ jobs:
 
     env:
       SEVENXTUNE_VERSION_NAME: ${{ inputs.version_name }}
-      SEVENXTUNE_VERSION_CODE: ${{ 100000 + github.run_number }}
       METROLIST_BUILD_COMMIT: ${{ github.sha }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
@@ -75,6 +74,15 @@ jobs:
           fi
           echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${{ inputs.build_type }})"
           echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
+
+      - name: Calculate Android versionCode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep every CI build above the app historical versionCode (154).
+          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          echo "SEVENXTUNE_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "Android versionCode: ${VERSION_CODE}"
 
       - name: Prepare persistent signing key
         shell: bash
@@ -174,8 +182,8 @@ jobs:
 
 ### Build
 - GMS release APK
-- Package: `com.sevenx.tune`
-- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`
+- Package: com.sevenx.tune
+- Android versionCode: ${SEVENXTUNE_VERSION_CODE}
 - Signed with the persistent 7xTune release key."
           fi
 
@@ -207,8 +215,8 @@ jobs:
           TITLE="7xTune Debug v${SEVENXTUNE_VERSION_NAME} (run ${GITHUB_RUN_NUMBER})"
           NOTES="Private Debug build for testing only.
 
-- App ID: `com.sevenx.tune.debug`
-- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`
+- App ID: com.sevenx.tune.debug
+- Android versionCode: ${SEVENXTUNE_VERSION_CODE}
 - Not a production release; production force updates are disabled."
 
           gh release create "${TAG}" \
@@ -248,17 +256,17 @@ jobs:
           {
             echo "## 7xTune build"
             echo ""
-            echo "- Channel: `${{ inputs.build_type }}`"
-            echo "- Version: `${SEVENXTUNE_VERSION_NAME}`"
-            echo "- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`"
-            echo "- APK: `${APK_FILE}`"
+            echo "- Channel: ${{ inputs.build_type }}"
+            echo "- Version: ${SEVENXTUNE_VERSION_NAME}"
+            echo "- Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
+            echo "- APK: ${APK_FILE}"
             if [[ "${{ inputs.build_type }}" == "debug" ]]; then
-              echo "- Distribution: private Debug release in `$GITHUB_REPOSITORY`"
+              echo "- Distribution: private Debug release in $GITHUB_REPOSITORY"
               echo "- Direct APK: ${DEBUG_APK_URL}"
-              echo "- App ID: `com.sevenx.tune.debug`"
+              echo "- App ID: com.sevenx.tune.debug"
               echo "- Production updater: disabled"
             else
-              echo "- Distribution: `RahulExe69/7xTune-Release`"
-              echo "- App ID: `com.sevenx.tune`"
+              echo "- Distribution: RahulExe69/7xTune-Release"
+              echo "- App ID: com.sevenx.tune"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
