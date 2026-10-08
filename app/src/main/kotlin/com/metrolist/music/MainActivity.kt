@@ -198,6 +198,7 @@ import com.metrolist.music.utils.SearchRoutes
 import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.ArtistNameAliases
 import com.metrolist.music.utils.Updater
+import com.metrolist.music.utils.UpdateInstaller
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.safeDataStoreEdit
 import com.metrolist.music.utils.get
@@ -481,6 +482,9 @@ class MainActivity : FragmentActivity() {
         syncUtils: SyncUtils,
     ) {
         var availableUpdate by remember { mutableStateOf<AvailableUpdate?>(null) }
+        var isUpdating by remember { mutableStateOf(false) }
+        var updateProgress by remember { mutableStateOf(0) }
+        var updateError by remember { mutableStateOf<String?>(null) }
 
         // Production builds use the public 7xTune-Release repository as a force-update channel.
         // Debug builds intentionally never participate in production update enforcement.
@@ -1438,11 +1442,30 @@ class MainActivity : FragmentActivity() {
                             currentVersion = BuildConfig.BASE_VERSION_NAME,
                             latestVersion = update.release.versionName,
                             releaseNotes = update.release.description,
+                            isUpdating = isUpdating,
+                            progress = updateProgress,
+                            errorMessage = updateError,
                             onUpdate = {
-                                startActivity(Intent(Intent.ACTION_VIEW, update.downloadUrl.toUri()))
+                                if (isUpdating) return@ForceUpdateDialog
+                                updateError = null
+                                updateProgress = 0
+                                isUpdating = true
+                                lifecycleScope.launch {
+                                    UpdateInstaller
+                                        .downloadAndInstall(this@MainActivity, update.downloadUrl) {
+                                            updateProgress = it
+                                        }
+                                        .onFailure {
+                                            isUpdating = false
+                                            updateError =
+                                                it.message ?: "The update could not be downloaded."
+                                        }
+                                }
                             },
                             onExit = {
-                                finishAndRemoveTask()
+                                if (!isUpdating) {
+                                    finishAndRemoveTask()
+                                }
                             },
                         )
                     }
