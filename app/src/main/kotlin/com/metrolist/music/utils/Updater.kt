@@ -147,6 +147,15 @@ object Updater {
     }
 
     /**
+     * Remove machine-readable markers before showing the complete changelog in Settings.
+     */
+    fun getDisplayReleaseNotes(description: String): String =
+        description
+            .replace("<!-- 7XTUNE_APP_NOTES_START -->", "")
+            .replace("<!-- 7XTUNE_APP_NOTES_END -->", "")
+            .trim()
+
+    /**
      * Fetch latest release from GitHub API
      */
     suspend fun getLatestRelease(forceRefresh: Boolean = false): Result<ReleaseInfo> =
