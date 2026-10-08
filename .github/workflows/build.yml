@@ -195,6 +195,35 @@ jobs:
 
           echo "Published: https://github.com/${PUBLIC_RELEASE_REPO}/releases/tag/${TAG}"
 
+      - name: Publish private Debug APK download
+        if: ${{ inputs.build_type == 'debug' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG="debug-v${SEVENXTUNE_VERSION_NAME}-run-${GITHUB_RUN_NUMBER}"
+          TITLE="7xTune Debug v${SEVENXTUNE_VERSION_NAME} (run ${GITHUB_RUN_NUMBER})"
+          NOTES="Private Debug build for testing only.
+
+- App ID: `com.sevenx.tune.debug`
+- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`
+- Not a production release; production force updates are disabled."
+
+          gh release create "${TAG}" \
+            "artifacts/${APK_FILE}" \
+            "artifacts/${APK_FILE}.sha256" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "${TITLE}" \
+            --notes "${NOTES}" \
+            --prerelease
+
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_FILE}"
+          echo "DEBUG_APK_URL=${APK_URL}" >> "$GITHUB_ENV"
+          echo "Published private Debug APK: ${APK_URL}"
+
       - name: Upload debug APK artifact
         if: ${{ inputs.build_type == 'debug' }}
         uses: actions/upload-artifact@v4
@@ -224,7 +253,8 @@ jobs:
             echo "- Android versionCode: `${SEVENXTUNE_VERSION_CODE}`"
             echo "- APK: `${APK_FILE}`"
             if [[ "${{ inputs.build_type }}" == "debug" ]]; then
-              echo "- Distribution: GitHub Actions artifact only"
+              echo "- Distribution: private Debug release in `$GITHUB_REPOSITORY`"
+              echo "- Direct APK: ${DEBUG_APK_URL}"
               echo "- App ID: `com.sevenx.tune.debug`"
               echo "- Production updater: disabled"
             else
