@@ -44,7 +44,7 @@ fun ReleaseNotesCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = releaseInfo.description,
+                text = Updater.getDisplayReleaseNotes(releaseInfo.description),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
