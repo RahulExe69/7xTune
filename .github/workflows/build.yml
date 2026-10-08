@@ -185,7 +185,12 @@ jobs:
             gh release edit "${TAG}" --repo "${PUBLIC_RELEASE_REPO}" --title "${TITLE}" --notes "${NOTES}" --latest
           else
             echo "Creating ${TAG} release in ${PUBLIC_RELEASE_REPO}..."
-            gh release create "${TAG}" "artifacts/${APK_FILE}"               --repo "${PUBLIC_RELEASE_REPO}"               --target main               --title "${TITLE}"               --notes "${NOTES}"               --latest
+            gh release create "${TAG}" "artifacts/${APK_FILE}" \
+              --repo "${PUBLIC_RELEASE_REPO}" \
+              --target main \
+              --title "${TITLE}" \
+              --notes "${NOTES}" \
+              --latest
           fi
 
           echo "Published: https://github.com/${PUBLIC_RELEASE_REPO}/releases/tag/${TAG}"
