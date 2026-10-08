@@ -73,7 +73,6 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.CropAlbumArtKey
@@ -344,9 +343,9 @@ fun Thumbnail(
                 // Now Playing header - hide in landscape mode
                 if (!isLandscape) {
                     ThumbnailHeader(
-                        queueTitle = queueTitle,
-                        albumTitle = mediaMetadata?.album?.title,
-                        textColor = textBackgroundColor
+                        mediaMetadata = mediaMetadata,
+                        playerBottomSheetState = playerBottomSheetState,
+                        textColor = textBackgroundColor,
                     )
                 }
                 
@@ -439,7 +438,7 @@ fun Thumbnail(
 }
 
 /**
- * Header component showing "Now Playing" and queue/album title.
+ * Compact expanded-player action header.
  */
 @Composable
 private fun ThumbnailHeader(
