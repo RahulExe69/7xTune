@@ -65,13 +65,13 @@ fun PulseScreen() {
     val currentSongState = playerConnection?.currentSong?.collectAsStateWithLifecycle()
     val currentSong = currentSongState?.value
 
-    LaunchedEffect(Unit) {
-        viewModel.loadInitial()
+    LaunchedEffect(currentSong?.id) {
+        viewModel.loadInitial(currentSong?.id)
     }
 
     when {
         isLoading && tracks.isEmpty() -> PulseLoading()
-        tracks.isEmpty() -> PulseEmpty(onRetry = viewModel::refresh)
+        tracks.isEmpty() -> PulseEmpty(onRetry = { viewModel.refresh(currentSong?.id) })
         else -> {
             val pagerState = rememberPagerState(pageCount = { tracks.size })
             var hasSwiped by rememberSaveable { mutableStateOf(false) }
@@ -82,6 +82,7 @@ fun PulseScreen() {
                 }
             }
             val latestTracks = rememberUpdatedState(tracks)
+            val latestCurrentSong = rememberUpdatedState(currentSong)
 
             LaunchedEffect(pagerState, playerConnection) {
                 if (playerConnection == null) return@LaunchedEffect
@@ -90,12 +91,14 @@ fun PulseScreen() {
                     .collect { (_, page) ->
                         val currentTracks = latestTracks.value
                         val track = currentTracks.getOrNull(page) ?: return@collect
-                        playerConnection.playQueue(
-                            ListQueue(
-                                title = track.song.title,
-                                items = listOf(track.song.toMediaMetadata().toMediaItem()),
-                            ),
-                        )
+                        if (track.song.id != latestCurrentSong.value?.id) {
+                            playerConnection.playQueue(
+                                ListQueue(
+                                    title = track.song.title,
+                                    items = listOf(track.song.toMediaMetadata().toMediaItem()),
+                                ),
+                            )
+                        }
                         if (page >= currentTracks.size - 4) {
                             viewModel.loadMore(track.song.id)
                         }
