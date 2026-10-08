@@ -140,7 +140,7 @@ object Updater {
                 val releaseInfo = ReleaseInfo(
                     tagName = json.getString("tag_name"),
                     versionName = json.getString("tag_name").removePrefix("v"),
-                    description = json.getString("body"),
+                    description = json.optString("body"),
                     releaseDate = json.getString("published_at"),
                     assets = parseAssets(json.getJSONArray("assets"))
                 )
@@ -180,7 +180,7 @@ object Updater {
                         releases.add(ReleaseInfo(
                             tagName = releaseObj.getString("tag_name"),
                             versionName = releaseObj.getString("tag_name").removePrefix("v"),
-                            description = releaseObj.getString("body"),
+                            description = releaseObj.optString("body"),
                             releaseDate = releaseObj.getString("published_at"),
                             assets = parseAssets(releaseObj.getJSONArray("assets"))
                         ))
