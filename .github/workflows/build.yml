@@ -76,8 +76,8 @@ jobs:
           echo "Building 7xTune ${SEVENXTUNE_VERSION_NAME} (${{ inputs.build_type }})"
           echo "Android versionCode: ${SEVENXTUNE_VERSION_CODE}"
 
-      - name: Prepare persistent release signing key
-        if: ${{ inputs.build_type == 'release' }}
+      - name: Prepare persistent signing key
+        shell: bash
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -104,6 +104,10 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          METROLIST_DEBUG_KEYSTORE_PATH: ${{ github.workspace }}/app/keystore/release.keystore
+          METROLIST_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          METROLIST_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          METROLIST_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [[ "${{ inputs.build_type }}" == "debug" ]]; then
