@@ -9,6 +9,34 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class UpdaterTest {
     @Test
+    fun extractsOnlyPlayStoreStyleAppNotes() {
+        val releaseBody = """
+            ## What's new in 7xTune
+            <!-- 7XTUNE_APP_NOTES_START -->
+            ### Improvements
+            - Faster navigation between tabs
+            - Fixed mini-player delay
+            <!-- 7XTUNE_APP_NOTES_END -->
+
+            ## Developer changelog
+            Internal build details
+        """.trimIndent()
+
+        assertEquals(
+            "• Faster navigation between tabs\\n• Fixed mini-player delay",
+            Updater.getAppFacingNotes(releaseBody),
+        )
+    }
+
+    @Test
+    fun fallsBackToLegacyReleaseDescriptionWithoutMarkers() {
+        assertEquals(
+            "Legacy release notes",
+            Updater.getAppFacingNotes("Legacy release notes"),
+        )
+    }
+
+    @Test
     fun parsesKmpReleaseArtifact() {
         val response =
             """
