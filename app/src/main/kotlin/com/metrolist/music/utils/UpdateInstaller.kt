@@ -45,16 +45,16 @@ object UpdateInstaller {
                     setRequestProperty("User-Agent", "7xTune-Updater")
                 }
 
-                connection.use {
-                    check(it.responseCode in 200..299) {
-                        "Update download failed with HTTP ${it.responseCode}"
+                try {
+                    check(connection.responseCode in 200..299) {
+                        "Update download failed with HTTP ${connection.responseCode}"
                     }
 
-                    val total = it.contentLengthLong
+                    val total = connection.contentLengthLong
                     var downloaded = 0L
                     var lastReported = -1
 
-                    it.inputStream.use { input ->
+                    connection.inputStream.use { input ->
                         target.outputStream().use { output ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             while (true) {
@@ -77,6 +77,8 @@ object UpdateInstaller {
                             }
                         }
                     }
+                } finally {
+                    connection.disconnect()
                 }
 
                 check(target.isFile && target.length() > 0L) {
