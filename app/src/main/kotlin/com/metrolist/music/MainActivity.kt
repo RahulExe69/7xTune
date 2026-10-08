@@ -75,7 +75,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1168,7 +1167,7 @@ class MainActivity : FragmentActivity() {
                                     coroutineScope,
                                     topAppBarScrollBehavior,
                                     playerBottomSheetState,
-                                    currentBackStackEntry,
+                                    currentRoute,
                                 ) {
                                     { screen: Screens, isSelected: Boolean ->
                                         if (playerBottomSheetState.isExpanded) {
