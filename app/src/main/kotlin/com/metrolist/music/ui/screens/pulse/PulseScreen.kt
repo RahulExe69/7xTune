@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.ListQueue
@@ -73,6 +74,8 @@ fun PulseScreen() {
     val currentWindowIndexState =
         playerConnection?.currentWindowIndex?.collectAsStateWithLifecycle(initialValue = -1)
     val currentWindowIndex = currentWindowIndexState?.value ?: -1
+    val currentPlaybackId =
+        queueWindows.getOrNull(currentWindowIndex)?.mediaItem?.mediaId ?: currentSong?.id
 
     LaunchedEffect(currentSong?.id) {
         viewModel.loadInitial(currentSong?.id)
@@ -111,7 +114,7 @@ fun PulseScreen() {
                                 PulseTrack(
                                     song = metadata.toYTItem(),
                                     reason =
-                                        if (metadata.id == currentSong?.id) {
+                                        if (metadata.id == currentPlaybackId) {
                                             "Now playing"
                                         } else {
                                             "From your current mix"
@@ -141,8 +144,8 @@ fun PulseScreen() {
                     }
                 }
 
-                LaunchedEffect(pagerState, currentSong?.id, displayTracks) {
-                    val currentId = currentSong?.id ?: return@LaunchedEffect
+                LaunchedEffect(pagerState, currentPlaybackId, displayTracks) {
+                    val currentId = currentPlaybackId ?: return@LaunchedEffect
                     val targetPage = displayTracks.indexOfFirst { it.song.id == currentId }
                     if (targetPage >= 0 && targetPage != pagerState.currentPage) {
                         pagerState.animateScrollToPage(targetPage)
@@ -198,7 +201,7 @@ fun PulseScreen() {
                         },
                     track = displayTracks[page],
                     isCurrentPage = page == pagerState.currentPage,
-                    isPlaying = isEffectivelyPlaying && currentSong?.id == displayTracks[page].song.id,
+                    isPlaying = isEffectivelyPlaying && currentPlaybackId == displayTracks[page].song.id,
                     isLiked = currentSong?.id == displayTracks[page].song.id && currentSong?.song?.liked == true,
                     onLike = {
                         playerConnection?.toggleLike()
