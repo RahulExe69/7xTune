@@ -45,7 +45,10 @@ def category(subject: str) -> str | None:
     lowered = subject.lower()
     prefix = re.match(r"^([a-z]+)(?:\([^)]*\))?!?:", subject, flags=re.I)
     kind = prefix.group(1).lower() if prefix else ""
+    scope = prefix.group(2).lower() if prefix and prefix.lastindex and prefix.lastindex >= 2 else ""
     if kind in {"docs", "doc", "test", "build", "ci", "chore", "style"}:
+        return None
+    if scope in {"docs", "doc", "test", "build", "ci", "release", "workflow", "deps", "dependencies"}:
         return None
     if kind in {"feat", "feature"} or re.search(r"\b(add|introduc|new feature|support for)\b", lowered):
         return "What's new"
