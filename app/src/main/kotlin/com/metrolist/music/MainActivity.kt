@@ -1023,13 +1023,8 @@ class MainActivity : FragmentActivity() {
                                                             contentDescription = "7xTune",
                                                             modifier = Modifier
                                                                 .width(150.dp)
-                                                                .height(29.dp),
+                                                                .height(48.dp),
                                                             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                                        )
-                                                        Text(
-                                                            text = "Music, your way",
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         )
                                                     }
                                                 }
