@@ -1,6 +1,6 @@
 # 7xTune Performance Engineering Specification v1.0
 
-- **Status:** Approved by project owner; awaiting written-spec review
+- **Status:** Approved by project owner
 - **Date:** 2026-10-11
 - **Repository:** `RahulExe69/7xTune`
 - **Scope:** Android responsiveness, frame smoothness, startup, and regression prevention
