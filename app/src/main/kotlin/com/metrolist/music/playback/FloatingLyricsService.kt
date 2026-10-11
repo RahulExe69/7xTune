@@ -33,8 +33,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -372,7 +372,7 @@ class FloatingLyricsService : Service() {
             MotionEvent.ACTION_MOVE -> {
                 params.x = dragStartWindowX + (event.rawX - dragStartRawX).toInt()
                 params.y = dragStartWindowY + (event.rawY - dragStartRawY).toInt()
-                runCatching { windowManager.updateViewLayout(overlayView, params) }
+                overlayView?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
@@ -447,7 +447,7 @@ class FloatingLyricsService : Service() {
         trackingJob?.cancel()
         lyricsJob?.cancel()
         if (overlayView != null) {
-            runCatching { windowManager.removeView(overlayView) }
+            overlayView?.let { view -> runCatching { windowManager.removeView(view) } }
         }
         overlayView = null
         if (isMusicServiceBound) {
