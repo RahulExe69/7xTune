@@ -1009,25 +1009,21 @@ class MainActivity : FragmentActivity() {
                                         title = {
                                             if (currentRoute == Screens.Home.route) {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Box(
+                                                    androidx.compose.foundation.Image(
+                                                        painter = painterResource(R.drawable.ic_launcher_brand),
+                                                        contentDescription = "7xTune app icon",
                                                         modifier = Modifier
-                                                            .size(32.dp)
-                                                            .clip(RoundedCornerShape(11.dp))
-                                                            .background(MaterialTheme.colorScheme.primaryContainer),
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.small_icon),
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                            modifier = Modifier.size(21.dp),
-                                                        )
-                                                    }
+                                                            .size(38.dp)
+                                                            .clip(RoundedCornerShape(11.dp)),
+                                                    )
                                                     Column(modifier = Modifier.padding(start = 10.dp)) {
-                                                        Text(
-                                                            text = "7xTune",
-                                                            style = MaterialTheme.typography.titleLarge,
-                                                            fontWeight = FontWeight.Bold,
+                                                        androidx.compose.foundation.Image(
+                                                            painter = painterResource(R.drawable.brand_wordmark),
+                                                            contentDescription = "7xTune",
+                                                            modifier = Modifier
+                                                                .widthIn(max = 150.dp)
+                                                                .height(29.dp),
+                                                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                                                         )
                                                         Text(
                                                             text = "Music, your way",
