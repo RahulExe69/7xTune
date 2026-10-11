@@ -38,6 +38,24 @@ jobs:
           # Same-repository branches can warm their own cache. Fork PRs stay read-only.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
+      # AGP's debug signing config expects this path on a clean GitHub runner.
+      # Use a temporary debug-only key; never reuse this key for release signing.
+      - name: Prepare Android debug keystore
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Build and run unit tests
         shell: bash
         run: |
