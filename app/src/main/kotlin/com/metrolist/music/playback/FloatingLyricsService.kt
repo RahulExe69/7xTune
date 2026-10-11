@@ -333,16 +333,12 @@ class FloatingLyricsService : Service() {
         isLocked = locked
 
         if (locked) {
-            // Keep the lyric window touch-through and visually minimal.
-            // A separate tiny overlay window leaves only the lock control tappable.
+            // Keep the window's size and layout unchanged; only its appearance and touch handling change.
+            // INVISIBLE preserves the header/control space so locking cannot move the lyric lines.
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             params.alpha = LOCKED_WINDOW_ALPHA
-            headerView.visibility = View.GONE
-            controlsView.visibility = View.GONE
-            card?.setPadding(dp(8), dp(2), dp(8), dp(4))
-            previousLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = 0)
-            currentLineView.layoutParams = fixedLineLayoutParams(height = dp(64), top = dp(2))
-            nextLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = dp(2))
+            headerView.visibility = View.INVISIBLE
+            controlsView.visibility = View.INVISIBLE
             card?.background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
             card?.elevation = 0f
         } else {
@@ -351,10 +347,6 @@ class FloatingLyricsService : Service() {
             params.alpha = 1f
             headerView.visibility = View.VISIBLE
             controlsView.visibility = View.VISIBLE
-            card?.setPadding(dp(16), dp(12), dp(16), dp(22))
-            previousLineView.layoutParams = fixedLineLayoutParams(height = dp(18), top = dp(12))
-            currentLineView.layoutParams = fixedLineLayoutParams(height = dp(64), top = dp(4))
-            nextLineView.layoutParams = fixedLineLayoutParams(height = dp(18), top = dp(4))
             card?.background =
                 roundedBackground(
                     fill = Color.argb(238, 21, 23, 31),
@@ -374,7 +366,7 @@ class FloatingLyricsService : Service() {
 
     /**
      * A separate small overlay is necessary because FLAG_NOT_TOUCHABLE applies to the entire lyrics
-     * window. This makes every touch pass through except for the small, explicit unlock control.
+     * window. It sits exactly where the lock button sits when unlocked, so lock/unlock never jumps.
      */
     private fun showLockedControl() {
         if (lockedControlView != null) return
@@ -389,6 +381,8 @@ class FloatingLyricsService : Service() {
                 elevation = dp(4).toFloat()
             }
         val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+        val card = overlayView
         val controlParams =
             WindowManager.LayoutParams(
                 dp(40),
@@ -400,8 +394,11 @@ class FloatingLyricsService : Service() {
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = (mainParams.x + mainParams.width - dp(44)).coerceIn(0, max(0, screenWidth - dp(40)))
-                y = (mainParams.y - dp(36)).coerceAtLeast(0)
+                // Place unlock exactly over the lock button's original spot.
+                x = (mainParams.x + headerView.left + lockButton.left)
+                    .coerceIn(0, max(0, screenWidth - dp(40)))
+                y = (mainParams.y + headerView.top + lockButton.top)
+                    .coerceIn(0, max(0, screenHeight - dp(40)))
                 alpha = 1f
             }
 
