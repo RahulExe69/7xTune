@@ -63,6 +63,8 @@ class FloatingLyricsService : Service() {
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
     private var windowParams: WindowManager.LayoutParams? = null
+    private var lockedControlView: View? = null
+    private var lockedControlParams: WindowManager.LayoutParams? = null
     private var musicService: MusicService? = null
     private var isMusicServiceBound = false
     private var trackingJob: Job? = null
@@ -332,8 +334,8 @@ class FloatingLyricsService : Service() {
         isLocked = locked
 
         if (locked) {
-            // The window no longer receives touches, so the app underneath remains fully usable.
-            // Keep only lyric text visible to reduce obstruction; Pulse can unlock the overlay.
+            // Keep the lyric window touch-through and visually minimal.
+            // A separate tiny overlay window leaves only the lock control tappable.
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             params.alpha = LOCKED_WINDOW_ALPHA
             headerView.visibility = View.GONE
@@ -342,12 +344,10 @@ class FloatingLyricsService : Service() {
             previousLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = 0)
             currentLineView.layoutParams = fixedLineLayoutParams(height = dp(64), top = dp(2))
             nextLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = dp(2))
-            card?.background =
-                GradientDrawable().apply {
-                    setColor(Color.TRANSPARENT)
-                }
+            card?.background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
             card?.elevation = 0f
         } else {
+            removeLockedControl()
             params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
             params.alpha = 1f
             headerView.visibility = View.VISIBLE
@@ -368,7 +368,59 @@ class FloatingLyricsService : Service() {
         lockButton.setImageResource(if (locked) R.drawable.lock else R.drawable.lock_open)
         lockButton.contentDescription =
             getString(if (locked) R.string.floating_lyrics_unlock else R.string.floating_lyrics_lock)
+
         card?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
+        if (locked) showLockedControl()
+    }
+
+    /**
+     * A separate small overlay is necessary because FLAG_NOT_TOUCHABLE applies to the entire lyrics
+     * window. This makes every touch pass through except for the small, explicit unlock control.
+     */
+    private fun showLockedControl() {
+        if (lockedControlView != null) return
+        val mainParams = windowParams ?: return
+
+        val unlockButton =
+            iconButton(
+                icon = R.drawable.lock,
+                description = getString(R.string.floating_lyrics_unlock),
+            ) { setLocked(false) }.apply {
+                background = roundedBackground(Color.argb(64, 15, 17, 24), dp(20).toFloat())
+                elevation = dp(4).toFloat()
+            }
+        val screenWidth = resources.displayMetrics.widthPixels
+        val controlParams =
+            WindowManager.LayoutParams(
+                dp(40),
+                dp(40),
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = (mainParams.x + mainParams.width - dp(44)).coerceIn(0, max(0, screenWidth - dp(40)))
+                y = (mainParams.y - dp(36)).coerceAtLeast(0)
+                alpha = 1f
+            }
+
+        runCatching {
+            windowManager.addView(unlockButton, controlParams)
+            lockedControlView = unlockButton
+            lockedControlParams = controlParams
+        }.onFailure { error ->
+            android.util.Log.w("FloatingLyrics", "Unable to show unlock control", error)
+        }
+    }
+
+    private fun removeLockedControl() {
+        lockedControlView?.let { view ->
+            runCatching { windowManager.removeView(view) }
+        }
+        lockedControlView = null
+        lockedControlParams = null
     }
 
     private suspend fun loadLyrics(service: MusicService, metadata: MediaMetadata) {
@@ -594,6 +646,7 @@ class FloatingLyricsService : Service() {
         handler.removeCallbacks(ticker)
         trackingJob?.cancel()
         lyricsJob?.cancel()
+        removeLockedControl()
         if (overlayView != null) {
             overlayView?.let { view -> runCatching { windowManager.removeView(view) } }
         }
