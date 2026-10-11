@@ -341,12 +341,21 @@ fun PulseScreen() {
                     onFloatingLyrics = onFloatingLyrics,
                     shakeToSkipEnabled = shakeToSkipEnabled,
                     onToggleShakeToSkip = {
-                        shakeToSkipEnabled = !shakeToSkipEnabled
-                        Toast.makeText(
-                            context,
-                            if (!shakeToSkipEnabled) R.string.pulse_shake_to_skip_disabled else R.string.pulse_shake_to_skip_enabled,
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+                        val hasMotionSensor =
+                            sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) != null ||
+                                sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+
+                        if (shakeToSkipEnabled || hasMotionSensor) {
+                            shakeToSkipEnabled = !shakeToSkipEnabled
+                            Toast.makeText(
+                                context,
+                                if (shakeToSkipEnabled) R.string.pulse_shake_to_skip_enabled else R.string.pulse_shake_to_skip_disabled,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            Toast.makeText(context, R.string.pulse_shake_sensor_unavailable, Toast.LENGTH_SHORT).show()
+                        }
                     },
                 )
             }
