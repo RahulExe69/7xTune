@@ -49,6 +49,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -61,6 +68,7 @@ import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.playback.FloatingLyricsService
 import com.metrolist.music.viewmodels.PulseTrack
 import com.metrolist.music.viewmodels.PulseViewModel
 import kotlinx.coroutines.flow.filter
@@ -69,6 +77,31 @@ import kotlinx.coroutines.flow.filter
 @Composable
 fun PulseScreen() {
     val viewModel: PulseViewModel = hiltViewModel()
+    val context = LocalContext.current
+    val overlayPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (Settings.canDrawOverlays(context)) {
+                context.startService(
+                    Intent(context, FloatingLyricsService::class.java).setAction(FloatingLyricsService.ACTION_TOGGLE),
+                )
+            } else {
+                Toast.makeText(context, R.string.floating_lyrics_permission_required, Toast.LENGTH_LONG).show()
+            }
+        }
+    val onFloatingLyrics: () -> Unit = {
+        if (Settings.canDrawOverlays(context)) {
+            context.startService(
+                Intent(context, FloatingLyricsService::class.java).setAction(FloatingLyricsService.ACTION_TOGGLE),
+            )
+        } else {
+            overlayPermissionLauncher.launch(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        }
+    }
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
@@ -224,6 +257,7 @@ fun PulseScreen() {
                     onTogglePlayPause = {
                         playerConnection?.togglePlayPause()
                     },
+                    onFloatingLyrics = onFloatingLyrics,
                 )
             }
 
@@ -268,6 +302,7 @@ private fun PulsePage(
     onLike: () -> Unit,
     onAddToQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    onFloatingLyrics: () -> Unit,
 ) {
     Box(
         modifier =
@@ -403,6 +438,11 @@ private fun PulsePage(
                 icon = R.drawable.add,
                 contentDescription = stringResource(R.string.add_to_queue),
                 onClick = onAddToQueue,
+            )
+            PulseAction(
+                icon = R.drawable.lyrics,
+                contentDescription = stringResource(R.string.pulse_floating_lyrics),
+                onClick = onFloatingLyrics,
             )
         }
     }
