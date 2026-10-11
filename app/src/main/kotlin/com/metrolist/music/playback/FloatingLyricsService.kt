@@ -243,8 +243,7 @@ class FloatingLyricsService : Service() {
             textView("", sizeSp = 12f, color = Color.argb(165, 255, 255, 255), maxLines = 1)
         currentLineView =
             textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 4).apply {
-                // Keep the panel geometry fixed; shrink long lines to fit the same three-line viewport.
-                // Shrink to fit the fixed lyric viewport instead of growing the overlay.
+                // Keep the panel geometry fixed; shrink long lines to fit the four-line lyric viewport.
                 setAutoSizeTextTypeUniformWithConfiguration(
                     7,
                     17,
