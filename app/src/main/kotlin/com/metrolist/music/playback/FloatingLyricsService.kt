@@ -70,6 +70,8 @@ class FloatingLyricsService : Service() {
     private var unsyncedLyrics: List<String> = emptyList()
     private var isLoadingLyrics = false
     private var isLocked = false
+    private var displayedLines: Triple<String, String, String>? = null
+    private var lastPlaybackState: Boolean? = null
 
     private lateinit var titleView: TextView
     private lateinit var artistView: TextView
@@ -353,6 +355,9 @@ class FloatingLyricsService : Service() {
 
     private fun setLyricsLines(previous: String, current: String, next: String) {
         if (!::previousLineView.isInitialized) return
+        val nextLines = Triple(previous, current, next)
+        if (displayedLines == nextLines) return
+        displayedLines = nextLines
         previousLineView.text = previous
         currentLineView.text = current
         nextLineView.text = next
@@ -361,6 +366,8 @@ class FloatingLyricsService : Service() {
     private fun updatePlaybackButton() {
         if (!::playPauseButton.isInitialized) return
         val isPlaying = runCatching { musicService?.player?.playWhenReady == true }.getOrDefault(false)
+        if (lastPlaybackState == isPlaying) return
+        lastPlaybackState = isPlaying
         playPauseButton.setImageResource(if (isPlaying) R.drawable.pause else R.drawable.play)
         playPauseButton.contentDescription =
             getString(if (isPlaying) R.string.pause else R.string.play)
