@@ -64,7 +64,6 @@ class FloatingLyricsService : Service() {
     private var overlayView: View? = null
     private var windowParams: WindowManager.LayoutParams? = null
     private var lockedControlView: View? = null
-    private var lockedControlParams: WindowManager.LayoutParams? = null
     private var musicService: MusicService? = null
     private var isMusicServiceBound = false
     private var trackingJob: Job? = null
@@ -409,7 +408,6 @@ class FloatingLyricsService : Service() {
         runCatching {
             windowManager.addView(unlockButton, controlParams)
             lockedControlView = unlockButton
-            lockedControlParams = controlParams
         }.onFailure { error ->
             android.util.Log.w("FloatingLyrics", "Unable to show unlock control", error)
         }
@@ -420,7 +418,6 @@ class FloatingLyricsService : Service() {
             runCatching { windowManager.removeView(view) }
         }
         lockedControlView = null
-        lockedControlParams = null
     }
 
     private suspend fun loadLyrics(service: MusicService, metadata: MediaMetadata) {
