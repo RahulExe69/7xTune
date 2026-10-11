@@ -69,9 +69,9 @@
 - Produces: one documented way to compare startup/navigation before and after changes.
 
 - [ ] **Step 1: Define benchmark journey assertions** for cold startup and repeated top-level navigation; avoid asserting brittle absolute timings on heterogeneous CI devices.
-- [ ] **Step 2: Verify the new benchmark or runbook fails validation when its required setup is missing** (e.g., required benchmark target/configuration is absent), using the repository's available validation approach.
-- [ ] **Step 3: Implement the smallest compatible harness** only for journeys it can actually drive reliably; don't introduce broad test-only production APIs.
-- [ ] **Step 4: Run the benchmark configuration/build check** and the required `:app:assembleFossDebug` build.
+- [ ] **Step 2: For a benchmark module, add a minimal instrumentation smoke test** that launches the configured target and confirms the app reaches its launch activity; verify the test is discovered before implementation.
+- [ ] **Step 3: Implement the smallest compatible harness** only for journeys it can actually drive reliably; don't introduce broad test-only production APIs. If Macrobenchmark is incompatible, implement the documented runbook path instead and omit the unused module/dependencies.
+- [ ] **Step 4: Run the benchmark task discovery/build check** (or validate every runbook command against the current project) and the required `:app:assembleFossDebug` build.
 - [ ] **Step 5: Commit** as `test(perf): add repeatable startup and navigation checks`.
 
 **Acceptance:** A contributor can reproduce the supported journey, record results and environment, and distinguish CI-only evidence from device-level results.
@@ -92,7 +92,7 @@
 - [ ] **Step 3: Make one minimal fix** to the measured cause. Do not re-remove tab animations; the current source already disables top-level enter/exit animations.
 - [ ] **Step 4: Run the focused test, `./gradlew :app:testFossDebugUnitTest`, and `./gradlew :app:assembleFossDebug`.**
 - [ ] **Step 5: Compare the same navigation journey** against the baseline and document any physical-device checks still required.
-- [ ] **Step 6: Commit** as `perf(ui): reduce measured navigation work` (adjust the scope/message to the actual fix).
+- [ ] **Step 6: Commit** with a conventional `perf(ui): ...` message naming the verified cause.
 
 **Acceptance:** Measured improvement or a clearly documented reason the attempted change was rejected; no playback-state or navigation regression.
 
@@ -112,7 +112,7 @@
 - [ ] **Step 3: Implement only the measured fix**; preserve recommendation ordering/semantics and avoid cancelling requests needed by visible content.
 - [ ] **Step 4: Run focused tests, full unit tests, and the FOSS debug build.**
 - [ ] **Step 5: Compare Pulse entry and swipe traces**, and verify repeated entry/exit and paused playback on device where available.
-- [ ] **Step 6: Commit** as `perf(pulse): reduce measured screen work` (adjust to the actual fix).
+- [ ] **Step 6: Commit** with a conventional `perf(pulse): ...` message naming the verified cause.
 
 **Acceptance:** Pulse remains functional and visually correct; unnecessary work is demonstrably reduced or the hypothesis is rejected without retaining speculative code.
 
@@ -132,7 +132,7 @@
 - [ ] **Step 3: Implement the smallest confirmed improvement** while keeping heavy image processing off the main thread and ensuring old async results cannot overwrite the current track's artwork.
 - [ ] **Step 4: Run focused tests, full unit tests, and the FOSS debug build.**
 - [ ] **Step 5: Verify rapid track changes, lyrics overlay position/locking, and background playback** on device where available.
-- [ ] **Step 6: Commit** as `perf(playback): avoid redundant artwork work` (adjust to actual change).
+- [ ] **Step 6: Commit** with a conventional `perf(playback): ...` message naming the verified cause.
 
 **Acceptance:** Current-track artwork/palette stays correct; no playback or floating-lyrics regression; repeated work decreases where measured.
 
