@@ -1,3 +1,8 @@
+/**
+ * Metrolist Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+
 package com.metrolist.music.playback
 
 import android.app.Service
@@ -227,6 +232,9 @@ class FloatingLyricsService : Service() {
             textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 2)
         nextLineView =
             textView("", sizeSp = 12f, color = Color.argb(165, 255, 255, 255), maxLines = 1)
+        previousLineView.gravity = Gravity.CENTER
+        currentLineView.gravity = Gravity.CENTER
+        nextLineView.gravity = Gravity.CENTER
         card.addView(previousLineView, marginLayoutParams(top = dp(12)))
         card.addView(currentLineView, marginLayoutParams(top = dp(5)))
         card.addView(nextLineView, marginLayoutParams(top = dp(5)))
@@ -370,9 +378,16 @@ class FloatingLyricsService : Service() {
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                params.x = dragStartWindowX + (event.rawX - dragStartRawX).toInt()
-                params.y = dragStartWindowY + (event.rawY - dragStartRawY).toInt()
-                overlayView?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
+                val view = overlayView ?: return true
+                val screenWidth = resources.displayMetrics.widthPixels
+                val screenHeight = resources.displayMetrics.heightPixels
+                params.x =
+                    (dragStartWindowX + (event.rawX - dragStartRawX).toInt())
+                        .coerceIn(0, max(0, screenWidth - view.width))
+                params.y =
+                    (dragStartWindowY + (event.rawY - dragStartRawY).toInt())
+                        .coerceIn(0, max(0, screenHeight - view.height))
+                runCatching { windowManager.updateViewLayout(view, params) }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
