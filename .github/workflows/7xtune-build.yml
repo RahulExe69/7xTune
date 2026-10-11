@@ -63,6 +63,7 @@ jobs:
           # Required to cache the configuration cache safely; create this secret with:
           # openssl rand -base64 16
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: false
 
       - name: Build 7xTune
         shell: bash

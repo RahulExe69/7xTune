@@ -79,12 +79,12 @@ export LASTFM_API_KEY="${LASTFM_API_KEY:-}"
 export LASTFM_SECRET="${LASTFM_SECRET:-}"
 
 if [[ "${BUILD_TYPE}" == "debug" ]]; then
-  ./gradlew --no-daemon --console=plain --build-cache --configuration-cache --parallel assembleGmsDebug --warning-mode summary
+  ./gradlew --console=plain --build-cache --configuration-cache --parallel assembleGmsDebug --warning-mode summary
   APK_SOURCE="$(find app/build/outputs/apk/gms/debug -maxdepth 1 -type f -name '*.apk' ! -name '*-androidTest*.apk' | head -n 1)"
   [[ -n "${APK_SOURCE}" ]] || { echo "::error::Debug APK was not generated."; exit 1; }
   APK_FILE="7xTune-v${SEVENXTUNE_VERSION_NAME}-debug.apk"
 else
-  ./gradlew --no-daemon --console=plain --build-cache --configuration-cache --parallel assembleGmsRelease --warning-mode summary
+  ./gradlew --console=plain --build-cache --configuration-cache --parallel assembleGmsRelease --warning-mode summary
   APK_SOURCE="$(find app/build/outputs/apk/gms/release -type f -name '*.apk' ! -name '*-unsigned.apk' | head -n 1)"
   if [[ -z "${APK_SOURCE}" ]]; then
     echo "::error::Signed release APK was not generated."
