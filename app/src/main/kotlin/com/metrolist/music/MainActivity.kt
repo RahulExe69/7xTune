@@ -1022,7 +1022,7 @@ class MainActivity : FragmentActivity() {
                                                             painter = painterResource(R.drawable.brand_wordmark),
                                                             contentDescription = "7xTune",
                                                             modifier = Modifier
-                                                                .widthIn(max = 150.dp)
+                                                                .width(150.dp)
                                                                 .height(29.dp),
                                                             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                                                         )
