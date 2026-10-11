@@ -4,6 +4,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -579,16 +580,20 @@ private fun PulseWaveform(
     val amplitudes =
         listOf(0.35f, 0.62f, 0.48f, 0.78f, 0.42f).mapIndexed { index, target ->
             val animation by transition.animateFloat(
-                initialValue = 0.32f,
-                targetValue = target,
+                initialValue = if (isPlaying) 0.32f else 0.24f,
+                targetValue = if (isPlaying) target else 0.24f,
                 animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = 520 + index * 65,
-                            delayMillis = index * 70,
-                        ),
-                        repeatMode = RepeatMode.Reverse,
-                    ),
+                    if (isPlaying) {
+                        infiniteRepeatable(
+                            animation = tween(
+                                durationMillis = 520 + index * 65,
+                                delayMillis = index * 70,
+                            ),
+                            repeatMode = RepeatMode.Reverse,
+                        )
+                    } else {
+                        snap()
+                    },
                 label = "pulseBar$index",
             )
             animation
