@@ -122,6 +122,9 @@ android {
 
     buildTypes {
         release {
+            // The release signing config is declared above; explicitly attach it here.
+            // Without this, Gradle emits app-gms-release-unsigned.apk in CI.
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             isCrunchPngs = false
