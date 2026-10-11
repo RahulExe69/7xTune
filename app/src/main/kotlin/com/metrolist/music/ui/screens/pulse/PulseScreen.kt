@@ -146,6 +146,7 @@ fun PulseScreen() {
                 var gravityY = 0f
                 var gravityInitialized = false
                 var lastTriggerAt = 0L
+                var isArmed = true
 
                 val listener =
                     object : SensorEventListener {
@@ -170,20 +171,30 @@ fun PulseScreen() {
                                 y = rawY
                             }
 
-                            // Require a deliberate horizontal impulse, not normal vertical movement.
-                            if (kotlin.math.abs(x) < 4.0f || kotlin.math.abs(x) < kotlin.math.abs(y) * 1.25f) {
+                            val horizontalAcceleration = kotlin.math.abs(x)
+                            // Re-arm only after the phone settles, so one shake cannot skip several tracks.
+                            if (horizontalAcceleration < 2.5f) {
+                                isArmed = true
+                                return
+                            }
+
+                            // Ignore casual movement; require a stronger, predominantly horizontal shake.
+                            if (!isArmed ||
+                                horizontalAcceleration < 6.5f ||
+                                horizontalAcceleration < kotlin.math.abs(y) * 1.5f
+                            ) {
                                 return
                             }
 
                             val now = SystemClock.elapsedRealtime()
-                            if (now - lastTriggerAt < 800L) return
+                            if (now - lastTriggerAt < 1_000L) return
                             lastTriggerAt = now
+                            isArmed = false
 
                             val player = latestPlayerConnection.value?.player ?: return
-                            // Accelerometers measure inertial acceleration opposite to the phone's movement.
-                            // A rightward shove is negative X; a leftward shove is positive X.
+                            // On this device, positive X corresponds to the intended rightward shake.
                             runCatching {
-                                if (x < 0f) {
+                                if (x > 0f) {
                                     player.seekToNextMediaItem()
                                 } else {
                                     player.seekToPreviousMediaItem()
