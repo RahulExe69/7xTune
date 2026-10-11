@@ -18,7 +18,7 @@
 
 ## Execution limitation
 
-The current execution environment could not clone the repository because outbound DNS/network access to GitHub is unavailable. Therefore `./gradlew :app:testFossDebugUnitTest`, `./gradlew :app:assembleFossDebug`, emulator/device traces, and any frame-timing measurements have **not** been run in this environment. Do not interpret this document as evidence that the current build passes or that a performance improvement has been measured. Run the commands below in a normal checkout with Android SDK/Java 21 available before implementation or merge.
+The current execution environment could not clone the repository because outbound DNS/network access to GitHub is unavailable. Therefore `./gradlew :app:testFossDebugUnitTest`, `./gradlew :app:assembleFossDebug`, emulator/device traces, and any frame-timing measurements have **not** been run in this environment. Do not interpret this document as evidence that the current build passes or that a performance improvement has been measured. Run the commands below in a normal checkout with Android SDK/Java 21 available before merge.
 
 ## Required build/test commands
 
