@@ -1,0 +1,244 @@
+name: 7xTune PR Build
+
+on:
+  # This also lets a newly added workflow validate the current perf PR branch
+  # before the workflow file is present on main.
+  push:
+    branches:
+      - "perf/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      release_size_audit:
+        description: "Build minified GMS release using a disposable CI key and report size only"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 7xtune-pr-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # perf/* branches run on push; this prevents a duplicate run for their PR event.
+    if: ${{ github.event_name == 'push' || !startsWith(github.head_ref, 'perf/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          # Same-repository branches can warm their own cache. Fork PRs stay read-only.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
+      # AGP's debug signing config expects this path on a clean GitHub runner.
+      # Use a temporary debug-only key; never reuse this key for release signing.
+      - name: Prepare Android debug keystore
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      # Keep APK validation independent from the currently stale unit-test sources.
+      # The full test task currently references removed APIs (QuickPicksLoader/buildSpeedDialItems)
+      # and old Song constructors, so it fails during test compilation before any tests run.
+      - name: Build GMS debug APK
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleGmsDebug \
+            --warning-mode summary
+
+      - name: Report APK size breakdown
+        if: success()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from collections import defaultdict
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          output_dir = Path("app/build/outputs/apk/gms/debug")
+          candidates = sorted(output_dir.glob("*.apk"))
+          if not candidates:
+              raise SystemExit(f"No GMS debug APK found under {output_dir}")
+
+          apk = candidates[0]
+          sections = defaultdict(lambda: [0, 0])
+          with ZipFile(apk) as archive:
+              infos = [item for item in archive.infolist() if not item.is_dir()]
+              for item in infos:
+                  section = item.filename.split("/", 1)[0]
+                  sections[section][0] += item.compress_size
+                  sections[section][1] += item.file_size
+
+          def mib(value):
+              return f"{value / (1024 * 1024):.2f} MiB"
+
+          report = [
+              "## 7xTune debug APK size report",
+              "",
+              f"- APK: `{apk.as_posix()}`",
+              f"- File size: **{mib(apk.stat().st_size)}**",
+              "- This is an unshrunk debug build; use it to find bulky payloads, not as the final release-size measurement.",
+              "",
+              "| APK section | Compressed | Uncompressed |",
+              "|---|---:|---:|",
+          ]
+          for section, (compressed, uncompressed) in sorted(sections.items(), key=lambda pair: pair[1][0], reverse=True):
+              report.append(f"| `{section}` | {mib(compressed)} | {mib(uncompressed)} |")
+
+          report += [
+              "",
+              "### Largest compressed entries",
+              "",
+              "| Entry | Compressed | Uncompressed |",
+              "|---|---:|---:|",
+          ]
+          with ZipFile(apk) as archive:
+              for item in sorted((i for i in archive.infolist() if not i.is_dir()), key=lambda i: i.compress_size, reverse=True)[:12]:
+                  report.append(f"| `{item.filename}` | {mib(item.compress_size)} | {mib(item.file_size)} |")
+
+          print("\n".join(report))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(report) + "\n")
+          PY
+
+  # Other jobs stay independent so the default debug build remains fast.
+
+      - name: Upload debug APK for testing
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7xTune-gms-debug-${{ github.run_number }}
+          path: app/build/outputs/apk/gms/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only run the expensive R8/minified-release size probe when explicitly requested,
+  # or on the one marked commit used to establish the current baseline.
+  # The temporary release APK and its disposable signing key are never uploaded.
+  release-size-audit:
+    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-size-audit]')) || (github.event_name == 'workflow_dispatch' && inputs.release_size_audit) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          # The size probe is diagnostic; don't upload its variant-specific task outputs.
+          cache-read-only: true
+
+      # This key is deliberately disposable and is used only for measuring a local release build.
+      - name: Prepare disposable release-signing key
+        shell: bash
+        run: |
+          mkdir -p app/keystore
+          keytool -genkeypair -v \
+            -keystore app/keystore/release.keystore \
+            -storepass sizeprobe \
+            -alias sizeprobe \
+            -keypass sizeprobe \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=7xTune Size Probe,O=CI,C=US"
+
+      - name: Build minified GMS release for size analysis
+        env:
+          STORE_PASSWORD: sizeprobe
+          KEY_ALIAS: sizeprobe
+          KEY_PASSWORD: sizeprobe
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleGmsRelease \
+            --warning-mode summary
+
+      - name: Report minified release APK size
+        if: success()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from collections import defaultdict
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          output_dir = Path("app/build/outputs/apk/gms/release")
+          candidates = sorted(output_dir.glob("*.apk"))
+          candidates = [apk for apk in candidates if "-unsigned" not in apk.name]
+          if not candidates:
+              raise SystemExit(f"No minified GMS release APK found under {output_dir}")
+
+          apk = candidates[0]
+          sections = defaultdict(lambda: [0, 0])
+          with ZipFile(apk) as archive:
+              for item in (entry for entry in archive.infolist() if not entry.is_dir()):
+                  section = item.filename.split("/", 1)[0]
+                  sections[section][0] += item.compress_size
+                  sections[section][1] += item.file_size
+
+          def mib(value):
+              return f"{value / (1024 * 1024):.2f} MiB"
+
+          report = [
+              "## 7xTune minified release size audit",
+              "",
+              f"- APK file size: **{mib(apk.stat().st_size)}**",
+              "- Diagnostic-only release signed with a disposable CI key; this APK was not uploaded and must not be distributed.",
+              "",
+              "| APK section | Compressed | Uncompressed |",
+              "|---|---:|---:|",
+          ]
+          for section, (compressed, uncompressed) in sorted(sections.items(), key=lambda pair: pair[1][0], reverse=True):
+              report.append(f"| `{section}` | {mib(compressed)} | {mib(uncompressed)} |")
+
+          report += [
+              "",
+              "### Largest compressed entries",
+              "",
+              "| Entry | Compressed | Uncompressed |",
+              "|---|---:|---:|",
+          ]
+          with ZipFile(apk) as archive:
+              for item in sorted((entry for entry in archive.infolist() if not entry.is_dir()), key=lambda entry: entry.compress_size, reverse=True)[:20]:
+                  report.append(f"| `{item.filename}` | {mib(item.compress_size)} | {mib(item.file_size)} |")
+
+          print("\n".join(report))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(report) + "\n")
+          PY

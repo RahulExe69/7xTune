@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -52,8 +53,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
@@ -106,6 +113,8 @@ fun PulseScreen() {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current
+    val latestPlayerConnection = rememberUpdatedState(playerConnection)
+    var shakeToSkipEnabled by rememberSaveable { mutableStateOf(false) }
     val currentSongState = playerConnection?.currentSong?.collectAsStateWithLifecycle()
     val currentSong = currentSongState?.value
     val effectivelyPlayingState = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()
@@ -118,6 +127,89 @@ fun PulseScreen() {
     val currentWindowIndex = currentWindowIndexState?.value ?: -1
     val currentPlaybackId =
         queueWindows.getOrNull(currentWindowIndex)?.mediaItem?.mediaId ?: currentSong?.id
+
+    // Register sensors only while this Pulse screen is active and the user has enabled the feature.
+    DisposableEffect(shakeToSkipEnabled, context) {
+        if (!shakeToSkipEnabled) {
+            onDispose { }
+        } else {
+            val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            val sensor =
+                sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+                    ?: sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+            if (sensor == null) {
+                Toast.makeText(context, R.string.pulse_shake_sensor_unavailable, Toast.LENGTH_SHORT).show()
+                onDispose { }
+            } else {
+                var gravityX = 0f
+                var gravityY = 0f
+                var gravityInitialized = false
+                var lastTriggerAt = 0L
+                var isArmed = true
+
+                val listener =
+                    object : SensorEventListener {
+                        override fun onSensorChanged(event: SensorEvent) {
+                            val rawX = event.values[0]
+                            val rawY = event.values[1]
+                            val x: Float
+                            val y: Float
+
+                            if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                                if (!gravityInitialized) {
+                                    gravityX = rawX
+                                    gravityY = rawY
+                                    gravityInitialized = true
+                                }
+                                gravityX = 0.8f * gravityX + 0.2f * rawX
+                                gravityY = 0.8f * gravityY + 0.2f * rawY
+                                x = rawX - gravityX
+                                y = rawY - gravityY
+                            } else {
+                                x = rawX
+                                y = rawY
+                            }
+
+                            val horizontalAcceleration = kotlin.math.abs(x)
+                            // Re-arm only after the phone settles, so one shake cannot skip several tracks.
+                            if (horizontalAcceleration < 2.5f) {
+                                isArmed = true
+                                return
+                            }
+
+                            // Ignore casual movement; require a stronger, predominantly horizontal shake.
+                            if (!isArmed ||
+                                horizontalAcceleration < 6.5f ||
+                                horizontalAcceleration < kotlin.math.abs(y) * 1.5f
+                            ) {
+                                return
+                            }
+
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - lastTriggerAt < 1_000L) return
+                            lastTriggerAt = now
+                            isArmed = false
+
+                            val player = latestPlayerConnection.value?.player ?: return
+                            // On this device, positive X corresponds to the intended rightward shake.
+                            runCatching {
+                                if (x > 0f) {
+                                    player.seekToNextMediaItem()
+                                } else {
+                                    player.seekToPreviousMediaItem()
+                                }
+                            }
+                        }
+
+                        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                    }
+
+                sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+                onDispose { sensorManager.unregisterListener(listener) }
+            }
+        }
+    }
 
     LaunchedEffect(currentSong?.id) {
         viewModel.loadInitial(currentSong?.id)
@@ -258,6 +350,24 @@ fun PulseScreen() {
                         playerConnection?.togglePlayPause()
                     },
                     onFloatingLyrics = onFloatingLyrics,
+                    shakeToSkipEnabled = shakeToSkipEnabled,
+                    onToggleShakeToSkip = {
+                        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+                        val hasMotionSensor =
+                            sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) != null ||
+                                sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+
+                        if (shakeToSkipEnabled || hasMotionSensor) {
+                            shakeToSkipEnabled = !shakeToSkipEnabled
+                            Toast.makeText(
+                                context,
+                                if (shakeToSkipEnabled) R.string.pulse_shake_to_skip_enabled else R.string.pulse_shake_to_skip_disabled,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            Toast.makeText(context, R.string.pulse_shake_sensor_unavailable, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 )
             }
 
@@ -303,6 +413,8 @@ private fun PulsePage(
     onAddToQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onFloatingLyrics: () -> Unit,
+    shakeToSkipEnabled: Boolean,
+    onToggleShakeToSkip: () -> Unit,
 ) {
     Box(
         modifier =
@@ -444,6 +556,16 @@ private fun PulsePage(
                 contentDescription = stringResource(R.string.pulse_floating_lyrics),
                 onClick = onFloatingLyrics,
             )
+            PulseAction(
+                icon = R.drawable.phone_shake,
+                contentDescription =
+                    stringResource(
+                        if (shakeToSkipEnabled) R.string.pulse_shake_to_skip_enabled
+                        else R.string.pulse_shake_to_skip,
+                    ),
+                onClick = onToggleShakeToSkip,
+                selected = shakeToSkipEnabled,
+            )
         }
     }
 }
@@ -453,23 +575,27 @@ private fun PulseWaveform(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "pulseWaveform")
     val amplitudes =
-        listOf(0.35f, 0.62f, 0.48f, 0.78f, 0.42f).mapIndexed { index, target ->
-            val animation by transition.animateFloat(
-                initialValue = 0.32f,
-                targetValue = target,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = 520 + index * 65,
-                            delayMillis = index * 70,
+        if (isPlaying) {
+            val transition = rememberInfiniteTransition(label = "pulseWaveform")
+            listOf(0.35f, 0.62f, 0.48f, 0.78f, 0.42f).mapIndexed { index, target ->
+                val animation by transition.animateFloat(
+                    initialValue = 0.32f,
+                    targetValue = target,
+                    animationSpec =
+                        infiniteRepeatable(
+                            animation = tween(
+                                durationMillis = 520 + index * 65,
+                                delayMillis = index * 70,
+                            ),
+                            repeatMode = RepeatMode.Reverse,
                         ),
-                        repeatMode = RepeatMode.Reverse,
-                    ),
-                label = "pulseBar$index",
-            )
-            animation
+                    label = "pulseBar$index",
+                )
+                animation
+            }
+        } else {
+            List(5) { 0.24f }
         }
 
     Row(
@@ -500,6 +626,7 @@ private fun PulseAction(
     icon: Int,
     contentDescription: String,
     onClick: () -> Unit,
+    selected: Boolean = false,
 ) {
     IconButton(
         onClick = onClick,
@@ -507,7 +634,10 @@ private fun PulseAction(
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.34f)),
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                    else Color.Black.copy(alpha = 0.34f),
+                ),
     ) {
         Icon(
             painter = painterResource(icon),

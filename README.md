@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/7xtune-logo.svg" alt="7xTune app icon" width="200" />
+<img src="assets/brand/7xtune-wordmark.png" alt="7xTune wordmark" width="600" />
 
 # 7xTune
 

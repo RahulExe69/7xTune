@@ -1012,4 +1012,8 @@
     <string name="floating_lyrics_previous">Previous track</string>
     <string name="floating_lyrics_next">Next track</string>
 
+    <string name="pulse_shake_to_skip">Shake to skip tracks</string>
+    <string name="pulse_shake_to_skip_enabled">Shake to skip is on</string>
+    <string name="pulse_shake_to_skip_disabled">Shake to skip is off</string>
+    <string name="pulse_shake_sensor_unavailable">This device doesn’t expose a motion sensor.</string>
 </resources>
