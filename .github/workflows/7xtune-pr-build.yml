@@ -131,6 +131,13 @@ jobs:
 
   # Other jobs stay independent so the default debug build remains fast.
 
+      - name: Build FOSS debug APK
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleFossDebug \
+            --warning-mode summary
+
       - name: Upload debug APK for testing
         if: success()
         uses: actions/upload-artifact@v4
