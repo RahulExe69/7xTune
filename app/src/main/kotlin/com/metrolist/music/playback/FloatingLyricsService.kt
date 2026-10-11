@@ -53,6 +53,8 @@ class FloatingLyricsService : Service() {
     companion object {
         const val ACTION_TOGGLE = "com.sevenx.tune.action.TOGGLE_FLOATING_LYRICS"
         private const val TICK_INTERVAL_MS = 250L
+        private const val IDLE_TICK_INTERVAL_MS = 1_000L
+        private const val LOCKED_WINDOW_ALPHA = 0.75f
         private const val UNSYNCED_LINE_INTERVAL_MS = 4_000L
     }
 
@@ -85,7 +87,10 @@ class FloatingLyricsService : Service() {
         object : Runnable {
             override fun run() {
                 renderLyrics()
-                if (overlayView != null) handler.postDelayed(this, TICK_INTERVAL_MS)
+                if (overlayView != null) {
+                    val isPlaying = runCatching { musicService?.player?.isPlaying == true }.getOrDefault(false)
+                    handler.postDelayed(this, if (isPlaying) TICK_INTERVAL_MS else IDLE_TICK_INTERVAL_MS)
+                }
             }
         }
 
@@ -127,7 +132,13 @@ class FloatingLyricsService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_TOGGLE && overlayView != null) {
-            stopSelf()
+            // A locked overlay is deliberately untouchable, so Pulse is the safe way to unlock it.
+            // Once unlocked, pressing the Pulse action again closes the overlay as before.
+            if (isLocked) {
+                setLocked(false)
+            } else {
+                stopSelf()
+            }
             return START_NOT_STICKY
         }
         if (!Settings.canDrawOverlays(this)) {
@@ -164,7 +175,9 @@ class FloatingLyricsService : Service() {
         val card =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(12), dp(16), dp(12))
+                setPadding(dp(16), dp(12), dp(16), dp(18))
+                clipChildren = false
+                clipToPadding = false
                 background =
                     roundedBackground(
                         fill = Color.argb(238, 21, 23, 31),
@@ -212,10 +225,7 @@ class FloatingLyricsService : Service() {
                 icon = R.drawable.lock_open,
                 description = getString(R.string.floating_lyrics_lock),
             ) {
-                isLocked = !isLocked
-                lockButton.setImageResource(if (isLocked) R.drawable.lock else R.drawable.lock_open)
-                lockButton.contentDescription =
-                    getString(if (isLocked) R.string.floating_lyrics_unlock else R.string.floating_lyrics_lock)
+                setLocked(!isLocked)
             }
         header.addView(lockButton, buttonLayoutParams())
 
@@ -231,20 +241,31 @@ class FloatingLyricsService : Service() {
         previousLineView =
             textView("", sizeSp = 12f, color = Color.argb(165, 255, 255, 255), maxLines = 1)
         currentLineView =
-            textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 2)
+            textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 3).apply {
+                // Keep the panel geometry fixed; shrink long lines to fit the same three-line viewport.
+                setAutoSizeTextTypeUniformWithConfiguration(
+                    9,
+                    17,
+                    1,
+                    TypedValue.COMPLEX_UNIT_SP,
+                )
+            }
         nextLineView =
             textView("", sizeSp = 12f, color = Color.argb(165, 255, 255, 255), maxLines = 1)
         previousLineView.gravity = Gravity.CENTER
         currentLineView.gravity = Gravity.CENTER
         nextLineView.gravity = Gravity.CENTER
-        card.addView(previousLineView, marginLayoutParams(top = dp(12)))
-        card.addView(currentLineView, marginLayoutParams(top = dp(5)))
-        card.addView(nextLineView, marginLayoutParams(top = dp(5)))
+        card.addView(previousLineView, fixedLineLayoutParams(height = dp(18), top = dp(12)))
+        card.addView(currentLineView, fixedLineLayoutParams(height = dp(56), top = dp(4)))
+        card.addView(nextLineView, fixedLineLayoutParams(height = dp(18), top = dp(4)))
 
         val controls =
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
+                clipChildren = false
+                clipToPadding = false
+                setPadding(0, 0, 0, dp(2))
             }
         controls.addView(
             iconButton(R.drawable.skip_previous, getString(R.string.floating_lyrics_previous)) {
@@ -257,6 +278,12 @@ class FloatingLyricsService : Service() {
                 val player = runCatching { musicService?.player }.getOrNull() ?: return@iconButton
                 if (player.isPlaying || player.playWhenReady) player.pause() else player.play()
                 updatePlaybackButton()
+            }.apply {
+                background =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.argb(36, 255, 255, 255))
+                    }
             }
         controls.addView(playPauseButton, buttonLayoutParams(top = dp(8), large = true))
         controls.addView(
@@ -281,12 +308,51 @@ class FloatingLyricsService : Service() {
                 gravity = Gravity.TOP or Gravity.START
                 x = dp(12)
                 y = dp(104)
+                alpha = 1f
             }
 
         windowManager.addView(card, params)
         overlayView = card
         windowParams = params
         renderLyrics()
+    }
+
+    /**
+     * Locking is intentionally window-level: FLAG_NOT_TOUCHABLE lets every tap reach the app below.
+     * Android 12+ also requires a sufficiently translucent application overlay for pass-through input.
+     * Because the whole window becomes untouchable, unlock is handled by the Pulse action.
+     */
+    private fun setLocked(locked: Boolean) {
+        if (isLocked == locked) return
+        isLocked = locked
+
+        val params = windowParams ?: return
+        val card = overlayView as? LinearLayout
+        if (locked) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            params.alpha = LOCKED_WINDOW_ALPHA
+            card?.background =
+                GradientDrawable().apply {
+                    cornerRadius = dp(22).toFloat()
+                    setColor(Color.TRANSPARENT)
+                }
+            card?.elevation = 0f
+        } else {
+            params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            params.alpha = 1f
+            card?.background =
+                roundedBackground(
+                    fill = Color.argb(238, 21, 23, 31),
+                    radius = dp(22).toFloat(),
+                    stroke = Color.argb(46, 255, 255, 255),
+                )
+            card?.elevation = dp(12).toFloat()
+        }
+
+        lockButton.setImageResource(if (locked) R.drawable.lock else R.drawable.lock_open)
+        lockButton.contentDescription =
+            getString(if (locked) R.string.floating_lyrics_unlock else R.string.floating_lyrics_lock)
+        card?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
     }
 
     private suspend fun loadLyrics(service: MusicService, metadata: MediaMetadata) {
@@ -334,7 +400,7 @@ class FloatingLyricsService : Service() {
             metadata == null -> setLyricsLines("", getString(R.string.floating_lyrics_no_track), "")
             isLoadingLyrics -> setLyricsLines("", getString(R.string.floating_lyrics_loading), "")
             timedLyrics.isNotEmpty() -> {
-                val index = timedLyrics.indexOfLast { it.time <= position }.coerceAtLeast(0)
+                val index = findTimedLyricIndex(position).coerceAtLeast(0)
                 setLyricsLines(
                     timedLyrics.getOrNull(index - 1)?.text.orEmpty(),
                     timedLyrics[index].text,
@@ -351,6 +417,24 @@ class FloatingLyricsService : Service() {
             }
             else -> setLyricsLines("", getString(R.string.floating_lyrics_not_found), "")
         }
+    }
+
+    /** Binary search avoids scanning every lyric line four times per second on long tracks. */
+    private fun findTimedLyricIndex(position: Long): Int {
+        var low = 0
+        var high = timedLyrics.lastIndex
+        var result = 0
+
+        while (low <= high) {
+            val middle = (low + high) ushr 1
+            if (timedLyrics[middle].time <= position) {
+                result = middle
+                low = middle + 1
+            } else {
+                high = middle - 1
+            }
+        }
+        return result
     }
 
     private fun setLyricsLines(previous: String, current: String, next: String) {
@@ -439,7 +523,7 @@ class FloatingLyricsService : Service() {
     }
 
     private fun buttonLayoutParams(top: Int = 0, large: Boolean = false) =
-        LinearLayout.LayoutParams(if (large) dp(48) else dp(40), if (large) dp(48) else dp(40)).apply {
+        LinearLayout.LayoutParams(if (large) dp(52) else dp(40), if (large) dp(52) else dp(40)).apply {
             marginStart = dp(4)
             if (top > 0) topMargin = top
         }
@@ -449,6 +533,11 @@ class FloatingLyricsService : Service() {
 
     private fun marginLayoutParams(top: Int) =
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = top
+        }
+
+    private fun fixedLineLayoutParams(height: Int, top: Int) =
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height).apply {
             topMargin = top
         }
 
