@@ -52,9 +52,9 @@ import kotlin.math.min
 class FloatingLyricsService : Service() {
     companion object {
         const val ACTION_TOGGLE = "com.sevenx.tune.action.TOGGLE_FLOATING_LYRICS"
-        private const val TICK_INTERVAL_MS = 250L
+        private const val MAX_PLAYING_REFRESH_INTERVAL_MS = 750L
         private const val IDLE_TICK_INTERVAL_MS = 1_000L
-        private const val LOCKED_WINDOW_ALPHA = 0.75f
+        private const val LOCKED_WINDOW_ALPHA = 0.70f
         private const val UNSYNCED_LINE_INTERVAL_MS = 4_000L
     }
 
@@ -75,6 +75,8 @@ class FloatingLyricsService : Service() {
     private var displayedLines: Triple<String, String, String>? = null
     private var lastPlaybackState: Boolean? = null
 
+    private lateinit var headerView: LinearLayout
+    private lateinit var controlsView: LinearLayout
     private lateinit var titleView: TextView
     private lateinit var artistView: TextView
     private lateinit var previousLineView: TextView
@@ -86,11 +88,10 @@ class FloatingLyricsService : Service() {
     private val ticker =
         object : Runnable {
             override fun run() {
+                if (overlayView == null) return
                 renderLyrics()
-                if (overlayView != null) {
-                    val isPlaying = runCatching { musicService?.player?.isPlaying == true }.getOrDefault(false)
-                    handler.postDelayed(this, if (isPlaying) TICK_INTERVAL_MS else IDLE_TICK_INTERVAL_MS)
-                }
+                val isPlaying = runCatching { musicService?.player?.isPlaying == true }.getOrDefault(false)
+                handler.postDelayed(this, nextTickDelay(isPlaying))
             }
         }
 
@@ -175,7 +176,7 @@ class FloatingLyricsService : Service() {
         val card =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(12), dp(16), dp(18))
+                setPadding(dp(16), dp(12), dp(16), dp(22))
                 clipChildren = false
                 clipToPadding = false
                 background =
@@ -187,7 +188,7 @@ class FloatingLyricsService : Service() {
                 elevation = dp(12).toFloat()
             }
 
-        val header =
+        headerView =
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -215,7 +216,7 @@ class FloatingLyricsService : Service() {
         titleBlock.addView(titleView, matchWidthWrapHeight())
         titleBlock.addView(artistView, matchWidthWrapHeight())
         titleBlock.setOnTouchListener { _, event -> handleDrag(event) }
-        header.addView(
+        headerView.addView(
             titleBlock,
             LinearLayout.LayoutParams(0, dp(42), 1f),
         )
@@ -227,24 +228,25 @@ class FloatingLyricsService : Service() {
             ) {
                 setLocked(!isLocked)
             }
-        header.addView(lockButton, buttonLayoutParams())
+        headerView.addView(lockButton, buttonLayoutParams())
 
-        header.addView(
+        headerView.addView(
             iconButton(
                 icon = R.drawable.close,
                 description = getString(R.string.floating_lyrics_close),
             ) { stopSelf() },
             buttonLayoutParams(),
         )
-        card.addView(header, matchWidthWrapHeight())
+        card.addView(headerView, matchWidthWrapHeight())
 
         previousLineView =
             textView("", sizeSp = 12f, color = Color.argb(165, 255, 255, 255), maxLines = 1)
         currentLineView =
-            textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 3).apply {
+            textView("", sizeSp = 17f, color = Color.rgb(255, 215, 96), bold = true, maxLines = 4).apply {
                 // Keep the panel geometry fixed; shrink long lines to fit the same three-line viewport.
+                // Shrink to fit the fixed lyric viewport instead of growing the overlay.
                 setAutoSizeTextTypeUniformWithConfiguration(
-                    9,
+                    7,
                     17,
                     1,
                     TypedValue.COMPLEX_UNIT_SP,
@@ -256,22 +258,23 @@ class FloatingLyricsService : Service() {
         currentLineView.gravity = Gravity.CENTER
         nextLineView.gravity = Gravity.CENTER
         card.addView(previousLineView, fixedLineLayoutParams(height = dp(18), top = dp(12)))
-        card.addView(currentLineView, fixedLineLayoutParams(height = dp(56), top = dp(4)))
+        card.addView(currentLineView, fixedLineLayoutParams(height = dp(64), top = dp(4)))
         card.addView(nextLineView, fixedLineLayoutParams(height = dp(18), top = dp(4)))
 
-        val controls =
+        controlsView =
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 clipChildren = false
                 clipToPadding = false
-                setPadding(0, 0, 0, dp(2))
+                minimumHeight = dp(70)
+                setPadding(0, 0, 0, dp(6))
             }
-        controls.addView(
+        controlsView.addView(
             iconButton(R.drawable.skip_previous, getString(R.string.floating_lyrics_previous)) {
                 runCatching { musicService?.player?.seekToPreviousMediaItem() }
             },
-            buttonLayoutParams(top = dp(8)),
+            buttonLayoutParams(top = dp(6)),
         )
         playPauseButton =
             iconButton(R.drawable.play, getString(R.string.play)) {
@@ -285,14 +288,14 @@ class FloatingLyricsService : Service() {
                         setColor(Color.argb(36, 255, 255, 255))
                     }
             }
-        controls.addView(playPauseButton, buttonLayoutParams(top = dp(8), large = true))
-        controls.addView(
+        controlsView.addView(playPauseButton, buttonLayoutParams(top = dp(6), large = true))
+        controlsView.addView(
             iconButton(R.drawable.skip_next, getString(R.string.floating_lyrics_next)) {
                 runCatching { musicService?.player?.seekToNextMediaItem() }
             },
-            buttonLayoutParams(top = dp(8)),
+            buttonLayoutParams(top = dp(6)),
         )
-        card.addView(controls, matchWidthWrapHeight())
+        card.addView(controlsView, matchWidthWrapHeight())
 
         val screenWidth = resources.displayMetrics.widthPixels
         val overlayWidth = min(dp(328), max(dp(240), screenWidth - dp(24)))
@@ -324,22 +327,36 @@ class FloatingLyricsService : Service() {
      */
     private fun setLocked(locked: Boolean) {
         if (isLocked == locked) return
-        isLocked = locked
 
         val params = windowParams ?: return
         val card = overlayView as? LinearLayout
+        isLocked = locked
+
         if (locked) {
+            // The window no longer receives touches, so the app underneath remains fully usable.
+            // Keep only lyric text visible to reduce obstruction; Pulse can unlock the overlay.
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             params.alpha = LOCKED_WINDOW_ALPHA
+            headerView.visibility = View.GONE
+            controlsView.visibility = View.GONE
+            card?.setPadding(dp(8), dp(2), dp(8), dp(4))
+            previousLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = 0)
+            currentLineView.layoutParams = fixedLineLayoutParams(height = dp(64), top = dp(2))
+            nextLineView.layoutParams = fixedLineLayoutParams(height = dp(16), top = dp(2))
             card?.background =
                 GradientDrawable().apply {
-                    cornerRadius = dp(22).toFloat()
                     setColor(Color.TRANSPARENT)
                 }
             card?.elevation = 0f
         } else {
             params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
             params.alpha = 1f
+            headerView.visibility = View.VISIBLE
+            controlsView.visibility = View.VISIBLE
+            card?.setPadding(dp(16), dp(12), dp(16), dp(22))
+            previousLineView.layoutParams = fixedLineLayoutParams(height = dp(18), top = dp(12))
+            currentLineView.layoutParams = fixedLineLayoutParams(height = dp(64), top = dp(4))
+            nextLineView.layoutParams = fixedLineLayoutParams(height = dp(18), top = dp(4))
             card?.background =
                 roundedBackground(
                     fill = Color.argb(238, 21, 23, 31),
@@ -437,6 +454,27 @@ class FloatingLyricsService : Service() {
         return result
     }
 
+    /**
+     * Refresh at lyric boundaries when possible, with a short polling ceiling so seeks and playback
+     * state changes are still reflected quickly. This avoids needlessly rendering four times a second.
+     */
+    private fun nextTickDelay(isPlaying: Boolean): Long {
+        if (!isPlaying) return IDLE_TICK_INTERVAL_MS
+
+        val position = runCatching { musicService?.player?.currentPosition ?: 0L }.getOrDefault(0L)
+        val nextTimestamp =
+            when {
+                timedLyrics.isNotEmpty() ->
+                    timedLyrics.getOrNull(findTimedLyricIndex(position) + 1)?.time
+                unsyncedLyrics.isNotEmpty() ->
+                    ((position / UNSYNCED_LINE_INTERVAL_MS) + 1L) * UNSYNCED_LINE_INTERVAL_MS
+                else -> null
+            }
+        val untilNextLine = nextTimestamp?.minus(position)?.takeIf { it > 0L }
+        return (untilNextLine ?: MAX_PLAYING_REFRESH_INTERVAL_MS)
+            .coerceIn(40L, MAX_PLAYING_REFRESH_INTERVAL_MS)
+    }
+
     private fun setLyricsLines(previous: String, current: String, next: String) {
         if (!::previousLineView.isInitialized) return
         val nextLines = Triple(previous, current, next)
@@ -523,7 +561,7 @@ class FloatingLyricsService : Service() {
     }
 
     private fun buttonLayoutParams(top: Int = 0, large: Boolean = false) =
-        LinearLayout.LayoutParams(if (large) dp(52) else dp(40), if (large) dp(52) else dp(40)).apply {
+        LinearLayout.LayoutParams(if (large) dp(60) else dp(40), if (large) dp(60) else dp(40)).apply {
             marginStart = dp(4)
             if (top > 0) topMargin = top
         }
