@@ -66,6 +66,11 @@ A hypothesis becomes actionable only when supported by a repeatable trace, bench
 
 Do not add Macrobenchmark or Baseline Profile dependencies until the project can be built in a normal checkout and their compatibility with AGP 9.4.1, compileSdk 37, flavors, and current CI has been confirmed. If supported, begin with a minimal startup/navigation benchmark and avoid absolute timing thresholds on shared CI runners. If not supported or too costly to maintain, use this runbook with local Perfetto/Android Studio traces and retain automated unit/build regression checks.
 
+## First low-risk change (validation pending)
+
+- `PulseWaveform` in `app/src/main/kotlin/com/metrolist/music/ui/screens/pulse/PulseScreen.kt` now uses a finite `snap()` animation when playback is paused and retains the existing repeating waveform only while playback is active. This removes five unnecessary continuously changing animation values from the paused state while preserving the playing-state animation and paused visual height.
+- This is a source-level optimization hypothesis, not a measured win. Confirm the waveform still animates during playback, settles when paused, resumes when playback restarts, and does not regress Pulse navigation. Build/test validation is pending; no performance delta is claimed.
+
 ## Result log template
 
 | Commit | Device / Android | Variant | Journey | Runs | Median / range | Jank / trace notes | Network condition |
