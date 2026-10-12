@@ -210,8 +210,8 @@ fun PulseScreen() {
                                 return
                             }
 
-                            // Use the total motion vector rather than an axis/sign that varies by device orientation.
-                            if (!isArmed || accelerationMagnitude < 7.2f) return
+                            // Only interpret side-to-side shakes as track navigation; ignore mostly vertical motion.
+                            if (!isArmed || accelerationMagnitude < 7.2f || abs(x) < abs(y)) return
 
                             val now = SystemClock.elapsedRealtime()
                             if (now - lastTriggerAt < 1_000L) return
@@ -219,7 +219,11 @@ fun PulseScreen() {
                             isArmed = false
 
                             val player = latestPlayerConnection.value?.player ?: return
-                            runCatching { player.seekToNextMediaItem() }
+                            // Side-to-side shake direction selects the action instead of always skipping forward.
+                            runCatching {
+                                if (x < 0f) player.seekToPreviousMediaItem()
+                                else player.seekToNextMediaItem()
+                            }
                         }
 
                         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
