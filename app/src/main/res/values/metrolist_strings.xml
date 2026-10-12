@@ -1004,6 +1004,8 @@
 
     <!-- Pulse floating lyrics overlay -->
     <string name="pulse_floating_lyrics">Floating lyrics</string>
+    <string name="floating_lyrics_mode_enabled">Floating lyrics mode is on</string>
+    <string name="floating_lyrics_mode_disabled">Floating lyrics mode is off</string>
     <string name="floating_lyrics_no_track">Play a track to show its lyrics</string>
     <string name="floating_lyrics_permission_required">Allow display over other apps to use floating lyrics.</string>
     <string name="floating_lyrics_start_failed">Couldn’t open floating lyrics.</string>
