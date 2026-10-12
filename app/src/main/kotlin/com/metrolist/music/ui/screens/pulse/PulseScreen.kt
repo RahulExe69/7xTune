@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -640,9 +639,9 @@ private fun PulsePage(
                 progress = progressFraction,
                 enabled = playbackDuration > 0L && isCurrentPage,
                 onProgressChange = { seekProgress = it },
-                onSeekFinished = {
+                onSeekFinished = { finalProgress ->
                     if (playbackDuration > 0L) {
-                        val target = ((seekProgress ?: progressFraction) * playbackDuration).toLong()
+                        val target = (finalProgress * playbackDuration).toLong()
                         playbackPlayer?.seekTo(target.coerceIn(0L, playbackDuration))
                     }
                     seekProgress = null
@@ -724,7 +723,7 @@ private fun PulseProgressBar(
     progress: Float,
     enabled: Boolean,
     onProgressChange: (Float) -> Unit,
-    onSeekFinished: () -> Unit,
+    onSeekFinished: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val trackHeight = 4.dp
@@ -740,21 +739,25 @@ private fun PulseProgressBar(
                     Modifier
                         .pointerInput(enabled) {
                             detectTapGestures { offset ->
-                                onProgressChange((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
-                                onSeekFinished()
+                                val targetProgress = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                onProgressChange(targetProgress)
+                                onSeekFinished(targetProgress)
                             }
                         }
                         .pointerInput(enabled) {
+                            var latestProgress = progress
                             detectDragGestures(
                                 onDragStart = { offset ->
-                                    onProgressChange((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                    latestProgress = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                    onProgressChange(latestProgress)
                                 },
                                 onDrag = { change, _ ->
-                                    onProgressChange((change.position.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                    latestProgress = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                    onProgressChange(latestProgress)
                                     change.consume()
                                 },
-                                onDragEnd = onSeekFinished,
-                                onDragCancel = onSeekFinished,
+                                onDragEnd = { onSeekFinished(latestProgress) },
+                                onDragCancel = { onSeekFinished(latestProgress) },
                             )
                         }
                 } else {
