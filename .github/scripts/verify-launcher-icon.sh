@@ -2,54 +2,40 @@
 set -euo pipefail
 
 source_icon="assets/brand/7xtune-app-icon.png"
-launcher_icon="app/src/main/res/drawable-nodpi/ic_launcher_brand.png"
-
-if [[ ! -f "$source_icon" || ! -f "$launcher_icon" ]]; then
-  echo "::error::Approved 7xTune icon or Android launcher drawable is missing."
-  exit 1
-fi
-
-if ! cmp -s "$source_icon" "$launcher_icon"; then
-  echo "::error::Android launcher drawable differs from assets/brand/7xtune-app-icon.png."
-  echo "Copy the approved source asset byte-for-byte; do not redraw or substitute it."
-  exit 1
-fi
-
-resource_roots=(
-  app/src/main/res/mipmap-anydpi-v26
-  app/src/main/res/mipmap-anydpi-v31
-  app/src/debug/res/mipmap-anydpi-v26
-  app/src/debug/res/mipmap-anydpi-v31
+launcher_dir="app/src/main/res/mipmap-nodpi"
+launcher_icons=(
+  "$launcher_dir/ic_launcher.png"
+  "$launcher_dir/ic_launcher_round.png"
+  "$launcher_dir/ic_launcher_static.png"
+  "$launcher_dir/ic_launcher_static_round.png"
 )
 
-checked=0
-for root in "${resource_roots[@]}"; do
-  [[ -d "$root" ]] || continue
-  while IFS= read -r -d '' xml; do
-    if ! grep -Eq '<foreground android:drawable="@drawable/ic_launcher_brand"' "$xml"; then
-      echo "::error file=$xml::Launcher foreground does not reference the approved 7xTune icon."
-      exit 1
-    fi
-    checked=$((checked + 1))
-  done < <(find "$root" -maxdepth 1 -type f -name 'ic_launcher*.xml' -print0)
+[[ -f "$source_icon" ]] || { echo "::error::Approved 7xTune icon is missing."; exit 1; }
+for icon in "${launcher_icons[@]}"; do
+  [[ -f "$icon" ]] || { echo "::error::Launcher bitmap missing: $icon"; exit 1; }
+  if ! cmp -s "$source_icon" "$icon"; then
+    echo "::error file=$icon::Launcher bitmap differs from the approved 7xTune icon."
+    exit 1
+  fi
 done
 
-if [[ "$checked" -eq 0 ]]; then
-  echo "::error::No adaptive launcher resources were checked."
+# The app should use the exact raster asset, not an adaptive/vector resource
+# that scales, crops, or redraws the approved full artwork.
+if find app/src/main/res app/src/debug/res -type f \
+  \( -path '*/mipmap-anydpi-v26/ic_launcher*.xml' -o -path '*/mipmap-anydpi-v31/ic_launcher*.xml' \) \
+  -print -quit | grep -q .; then
+  echo "::error::Legacy adaptive launcher XML found; use the approved raster launcher bitmaps."
   exit 1
 fi
 
 icon_sha="$(sha256sum "$source_icon" | cut -d ' ' -f 1)"
-echo "Verified approved 7xTune launcher icon: $icon_sha"
-echo "Verified $checked adaptive launcher resource files."
-
+echo "Verified all launcher bitmaps match the approved source: $icon_sha"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
     echo "### Launcher icon verification"
     echo "- Source: `$source_icon`"
-    echo "- Android drawable: `$launcher_icon` (byte-identical)"
+    echo "- Main, round, and static launcher bitmap resources are byte-identical to the approved artwork."
     echo "- SHA-256: `$icon_sha`"
-    echo "- Adaptive launcher XML files checked: $checked"
     echo "- Source commit: `$GITHUB_SHA`"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
