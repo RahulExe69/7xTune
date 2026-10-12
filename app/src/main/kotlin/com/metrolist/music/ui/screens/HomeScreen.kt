@@ -1174,6 +1174,8 @@ fun HomeScreen(
             val authoritativeQuickPicksSection = quickPicksSelection.authoritativeSection
 
             if (!chipActive && authoritativeQuickPicksSection != null) list.add(authoritativeQuickPicksSection)
+            // Keep this history-driven shelf out of the fresh-install feed until there is real content.
+            // The server's Quick Picks and discovery shelves are the first-run fallback.
             if (!chipActive && speedDialItems.isNotEmpty()) list.add(HomeSection.SpeedDial)
             if (!chipActive && communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
             if (!chipActive && dailyDiscover?.isNotEmpty() == true) list.add(HomeSection.DailyDiscover)
@@ -1533,7 +1535,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                item(key = "pulse_shelf") {
+                                item(key = "continue_listening_shelf") {
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
