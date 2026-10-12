@@ -242,20 +242,10 @@ fun PulseScreen() {
         }
     }
 
+    // Loading Pulse recommendations must never mutate active playback.
+    // Radio seeding here caused the current track to change just by opening Pulse.
     LaunchedEffect(currentSong?.id) {
         viewModel.loadInitial(currentSong?.id)
-
-        val shouldSeedRadio =
-            currentSong != null &&
-                runCatching {
-                    val player = playerConnection?.player ?: return@runCatching false
-                    player.currentMediaItemIndex < 0 ||
-                        player.currentMediaItemIndex + 1 >= player.mediaItemCount
-                }.getOrDefault(true)
-
-        if (shouldSeedRadio) {
-            playerConnection?.startRadioSeamlessly()
-        }
     }
 
     when {
@@ -324,9 +314,15 @@ fun PulseScreen() {
 
                 LaunchedEffect(pagerState, playerConnection, mixTracks) {
                     if (playerConnection == null) return@LaunchedEffect
+                    // Ignore the initial page: it is only the screen's starting position,
+                    // not a user request to start a recommended track.
+                    var lastHandledPage = pagerState.currentPage
                     snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPage }
                         .filter { !it.first }
                         .collect { (_, page) ->
+                            if (page == lastHandledPage) return@collect
+                            lastHandledPage = page
+
                             val currentTracks = latestTracks.value
                             val track = currentTracks.getOrNull(page) ?: return@collect
                             if (track.song.id != latestCurrentSong.value?.id) {
