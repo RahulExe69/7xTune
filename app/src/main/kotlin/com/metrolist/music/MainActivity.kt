@@ -1010,12 +1010,12 @@ class MainActivity : FragmentActivity() {
                                         title = {
                                             if (currentRoute == Screens.Home.route) {
                                                 androidx.compose.foundation.Image(
-                                                    painter = painterResource(R.drawable.ic_launcher_brand),
-                                                    contentDescription = "7xTune",
+                                                    painter = painterResource(R.drawable.brand_wordmark),
+                                                    contentDescription = "7xTune — Feel More Music",
                                                     modifier = Modifier
-                                                        .size(48.dp)
-                                                        .clip(RoundedCornerShape(13.dp)),
-                                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                        .width(180.dp)
+                                                        .height(58.dp),
+                                                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                                                 )
                                             } else {
                                                 Text(
