@@ -4,8 +4,6 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.HomePage
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SongEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,7 +20,7 @@ class QuickPicksSectionSelectionTest {
 
         val result =
             selectQuickPicksSection(
-                dedicatedQuickPicks = listOf(songEntity("local1")),
+                dedicatedQuickPicks = listOf(songItem("local1")),
                 homePageSections = homeSections,
                 localizedQuickPicksTitle = "Quick picks",
             )
@@ -113,9 +111,4 @@ class QuickPicksSectionSelectionTest {
             thumbnail = "",
         )
 
-    private fun songEntity(id: String) =
-        Song(
-            song = SongEntity(id = id, title = id),
-            artists = emptyList(),
-        )
 }
