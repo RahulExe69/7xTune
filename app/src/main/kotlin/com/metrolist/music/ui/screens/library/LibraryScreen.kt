@@ -151,13 +151,7 @@ private fun LibraryFilterBar(
                 .background(SevenXTunePalette.Surface.copy(alpha = 0.68f))
                 .border(
                     1.dp,
-                    Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        ),
-                    ),
+                    com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
                     RoundedCornerShape(18.dp),
                 )
                 .horizontalScroll(rememberScrollState())
@@ -177,12 +171,7 @@ private fun LibraryFilterBar(
                         .clickable { onValueUpdate(filter) }
                         .background(
                             if (selected) {
-                                Brush.linearGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.secondary,
-                                    ),
-                                )
+                                com.metrolist.music.ui.theme.SevenXTuneGradients.Brand
                             } else {
                                 Brush.linearGradient(
                                     listOf(Color.Transparent, Color.Transparent),
