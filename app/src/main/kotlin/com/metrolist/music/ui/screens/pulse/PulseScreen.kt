@@ -70,6 +70,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.constants.FloatingLyricsEnabledKey
 import com.metrolist.music.R
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
@@ -79,27 +80,39 @@ import com.metrolist.music.playback.FloatingLyricsService
 import com.metrolist.music.viewmodels.PulseTrack
 import com.metrolist.music.viewmodels.PulseViewModel
 import kotlinx.coroutines.flow.filter
+import com.metrolist.music.utils.rememberPreference
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PulseScreen() {
     val viewModel: PulseViewModel = hiltViewModel()
     val context = LocalContext.current
+    val (floatingLyricsEnabled, onFloatingLyricsEnabledChange) =
+        rememberPreference(FloatingLyricsEnabledKey, defaultValue = false)
+
+    val setFloatingLyricsEnabled: (Boolean) -> Unit = { enabled ->
+        onFloatingLyricsEnabledChange(enabled)
+        context.startService(
+            Intent(context, FloatingLyricsService::class.java)
+                .setAction(FloatingLyricsService.ACTION_SET_ENABLED)
+                .putExtra(FloatingLyricsService.EXTRA_ENABLED, enabled),
+        )
+    }
+
     val overlayPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (Settings.canDrawOverlays(context)) {
-                context.startService(
-                    Intent(context, FloatingLyricsService::class.java).setAction(FloatingLyricsService.ACTION_TOGGLE),
-                )
+                setFloatingLyricsEnabled(true)
             } else {
                 Toast.makeText(context, R.string.floating_lyrics_permission_required, Toast.LENGTH_LONG).show()
             }
         }
+
     val onFloatingLyrics: () -> Unit = {
-        if (Settings.canDrawOverlays(context)) {
-            context.startService(
-                Intent(context, FloatingLyricsService::class.java).setAction(FloatingLyricsService.ACTION_TOGGLE),
-            )
+        if (floatingLyricsEnabled) {
+            setFloatingLyricsEnabled(false)
+        } else if (Settings.canDrawOverlays(context)) {
+            setFloatingLyricsEnabled(true)
         } else {
             overlayPermissionLauncher.launch(
                 Intent(
@@ -350,6 +363,7 @@ fun PulseScreen() {
                         playerConnection?.togglePlayPause()
                     },
                     onFloatingLyrics = onFloatingLyrics,
+                    floatingLyricsEnabled = floatingLyricsEnabled,
                     shakeToSkipEnabled = shakeToSkipEnabled,
                     onToggleShakeToSkip = {
                         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -413,6 +427,7 @@ private fun PulsePage(
     onAddToQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onFloatingLyrics: () -> Unit,
+    floatingLyricsEnabled: Boolean,
     shakeToSkipEnabled: Boolean,
     onToggleShakeToSkip: () -> Unit,
 ) {
@@ -553,8 +568,13 @@ private fun PulsePage(
             )
             PulseAction(
                 icon = R.drawable.lyrics,
-                contentDescription = stringResource(R.string.pulse_floating_lyrics),
+                contentDescription =
+                    stringResource(
+                        if (floatingLyricsEnabled) R.string.floating_lyrics_mode_enabled
+                        else R.string.floating_lyrics_mode_disabled,
+                    ),
                 onClick = onFloatingLyrics,
+                selected = floatingLyricsEnabled,
             )
             PulseAction(
                 icon = R.drawable.phone_shake,
