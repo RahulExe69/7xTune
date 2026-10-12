@@ -56,6 +56,8 @@ import com.metrolist.music.constants.KeepScreenOn
 import com.metrolist.music.constants.LoudnessLevel
 import com.metrolist.music.constants.LoudnessLevelKey
 import com.metrolist.music.constants.PauseOnMute
+import com.metrolist.music.constants.PulseShakeSensitivity
+import com.metrolist.music.constants.PulseShakeSensitivityKey
 import com.metrolist.music.constants.PersistentQueueKey
 import com.metrolist.music.constants.PersistentShuffleAcrossQueuesKey
 import com.metrolist.music.constants.PreventDuplicateTracksInQueueKey
@@ -98,6 +100,10 @@ fun PlayerSettings(
     val (audioQuality, onAudioQualityChange) = rememberEnumPreference(
         AudioQualityKey,
         defaultValue = AudioQuality.AUTO
+    )
+    val (pulseShakeSensitivity, onPulseShakeSensitivityChange) = rememberEnumPreference(
+        PulseShakeSensitivityKey,
+        defaultValue = PulseShakeSensitivity.NORMAL,
     )
     val (crossfadeEnabled, onCrossfadeEnabledChange) = rememberPreference(
         CrossfadeEnabledKey,
@@ -231,6 +237,10 @@ fun PlayerSettings(
         mutableStateOf(false)
     }
 
+    var showPulseShakeSensitivityDialog by remember {
+        mutableStateOf(false)
+    }
+
     if (showAudioQualityDialog) {
         EnumDialog(
             onDismiss = { showAudioQualityDialog = false },
@@ -248,6 +258,25 @@ fun PlayerSettings(
                     AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
                 }
             }
+        )
+    }
+
+    if (showPulseShakeSensitivityDialog) {
+        EnumDialog(
+            onDismiss = { showPulseShakeSensitivityDialog = false },
+            onSelect = {
+                onPulseShakeSensitivityChange(it)
+                showPulseShakeSensitivityDialog = false
+            },
+            title = "Pulse shake sensitivity",
+            current = pulseShakeSensitivity,
+            values = PulseShakeSensitivity.values().toList(),
+            valueText = {
+                when (it) {
+                    PulseShakeSensitivity.NORMAL -> "Normal (less sensitive)"
+                    PulseShakeSensitivity.HIGH -> "High (current sensitivity)"
+                }
+            },
         )
     }
 
@@ -286,6 +315,19 @@ fun PlayerSettings(
         Material3SettingsGroup(
             title = stringResource(R.string.player),
             items = buildList {
+                add(Material3SettingsItem(
+                    icon = painterResource(R.drawable.play),
+                    title = { Text("Pulse shake sensitivity") },
+                    description = {
+                        Text(
+                            when (pulseShakeSensitivity) {
+                                PulseShakeSensitivity.NORMAL -> "Normal · fewer accidental skips"
+                                PulseShakeSensitivity.HIGH -> "High · responds to lighter shakes"
+                            }
+                        )
+                    },
+                    onClick = { showPulseShakeSensitivityDialog = true },
+                ))
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.graphic_eq),
                     title = { Text(stringResource(R.string.audio_quality)) },
