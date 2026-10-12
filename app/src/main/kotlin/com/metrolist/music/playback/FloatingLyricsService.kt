@@ -168,7 +168,7 @@ class FloatingLyricsService : Service() {
         scope.launch {
             val requestedEnabled =
                 when (intent?.action) {
-                    ACTION_SET_ENABLED -> intent.getBooleanExtra(EXTRA_ENABLED, false)
+                    ACTION_SET_ENABLED -> intent?.getBooleanExtra(EXTRA_ENABLED, false) ?: false
                     ACTION_TOGGLE -> !isEnabled
                     else -> runCatching {
                         dataStore.data.first()[FloatingLyricsEnabledKey] ?: false
