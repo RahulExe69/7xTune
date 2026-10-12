@@ -254,6 +254,13 @@ class FloatingLyricsService : Service() {
      * intercept touches while the user is using 7xTune.
      */
     private fun updateOverlayVisibility() {
+        // The user can revoke overlay access from Android Settings while this service is alive.
+        // Clear the persisted mode as well as the window so the Pulse toggle never lies about its state.
+        if (isEnabled && !Settings.canDrawOverlays(this)) {
+            isEnabled = false
+            scope.launch { persistEnabled(false) }
+        }
+
         val view = overlayView ?: return
         val shouldAttach =
             isEnabled &&
