@@ -1009,25 +1009,14 @@ class MainActivity : FragmentActivity() {
                                     TopAppBar(
                                         title = {
                                             if (currentRoute == Screens.Home.route) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    androidx.compose.foundation.Image(
-                                                        painter = painterResource(R.drawable.ic_launcher_brand),
-                                                        contentDescription = "7xTune app icon",
-                                                        modifier = Modifier
-                                                            .size(38.dp)
-                                                            .clip(RoundedCornerShape(11.dp)),
-                                                    )
-                                                    Column(modifier = Modifier.padding(start = 10.dp)) {
-                                                        androidx.compose.foundation.Image(
-                                                            painter = painterResource(R.drawable.brand_wordmark),
-                                                            contentDescription = "7xTune",
-                                                            modifier = Modifier
-                                                                .width(150.dp)
-                                                                .height(48.dp),
-                                                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                                        )
-                                                    }
-                                                }
+                                                androidx.compose.foundation.Image(
+                                                    painter = painterResource(R.drawable.brand_wordmark),
+                                                    contentDescription = "7xTune — Feel More Music",
+                                                    modifier = Modifier
+                                                        .width(180.dp)
+                                                        .height(58.dp),
+                                                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                )
                                             } else {
                                                 Text(
                                                     text = currentTitleRes?.let { stringResource(it) } ?: "",
