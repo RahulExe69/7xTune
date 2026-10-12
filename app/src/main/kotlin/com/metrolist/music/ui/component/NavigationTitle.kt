@@ -57,7 +57,7 @@ fun NavigationTitle(
     ) {
         Box(
             modifier = Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(4.dp)).background(
-                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.ElectricBlue))
+                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.ElectricBlue, SevenXTunePalette.PulsePink))
             )
         )
         thumbnail?.invoke()
@@ -87,8 +87,8 @@ fun NavigationTitle(
             IconButton(
                 onClick = playAllClick,
                 modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.26f), RoundedCornerShape(12.dp)),
+                    .background(com.metrolist.music.ui.theme.SevenXTuneGradients.BrandSoft)
+                    .border(1.dp, com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline, RoundedCornerShape(12.dp)),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.play),
