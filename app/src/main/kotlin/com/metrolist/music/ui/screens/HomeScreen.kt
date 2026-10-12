@@ -212,7 +212,12 @@ internal data class QuickPicksSectionSelection(
     val suppressedHomePageSectionIndexes: Set<Int>,
 ) {
     val authoritativeSection: HomeSection?
-        get() = HomeSection.QuickPicks.takeIf { hasDedicatedQuickPicks }
+        get() =
+            if (hasDedicatedQuickPicks) {
+                HomeSection.QuickPicks
+            } else {
+                suppressedHomePageSectionIndexes.minOrNull()?.let { index -> HomeSection.HomePageSection(index) }
+            }
 }
 
 private fun String.normalizedQuickPicksKey(): String =
@@ -244,15 +249,14 @@ internal fun selectQuickPicksSection(
             index.takeIf { section.isHomePageQuickPicksCandidate(localizedQuickPicksTitle) }
         }
 
-    // The active shelf is always 7xTune's personal engine. Any HomePage Quick Picks shelf
-    // is suppressed so the two systems can never compete for the same section.
+    // Prefer personal picks when available; otherwise promote the first official Quick Picks shelf.
     return QuickPicksSectionSelection(
         hasDedicatedQuickPicks = !dedicatedQuickPicks.isNullOrEmpty(),
         suppressedHomePageSectionIndexes = quickPicksSectionIndexes.toSet(),
     )
 }
 
-/** Keep Speed Dial first, then Quick Picks, then the server's discovery shelves. */
+/** Keep Continue Listening first when it has content; otherwise let discovery lead. */
 internal fun orderHomeSections(
     sections: List<HomeSection>,
     quickPicksSection: HomeSection?,
@@ -262,6 +266,9 @@ internal fun orderHomeSections(
     val fixedTopSections =
         buildList {
             if (sections.contains(HomeSection.SpeedDial)) add(HomeSection.SpeedDial)
+            quickPicksSection?.takeIf { it in sections }?.let { section ->
+                if (section !in this) add(section)
+            }
         }
 
     val remainingSections = sections.filter { it !in fixedTopSections.toSet() }
@@ -1174,6 +1181,8 @@ fun HomeScreen(
             val authoritativeQuickPicksSection = quickPicksSelection.authoritativeSection
 
             if (!chipActive && authoritativeQuickPicksSection != null) list.add(authoritativeQuickPicksSection)
+            // Keep this history-driven shelf out of the fresh-install feed until there is real content.
+            // The server's Quick Picks and discovery shelves are the first-run fallback.
             if (!chipActive && speedDialItems.isNotEmpty()) list.add(HomeSection.SpeedDial)
             if (!chipActive && communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
             if (!chipActive && dailyDiscover?.isNotEmpty() == true) list.add(HomeSection.DailyDiscover)
@@ -1507,41 +1516,41 @@ fun HomeScreen(
                 homeSections.forEach { section ->
                     when (section) {
                         HomeSection.SpeedDial -> {
-                            speedDialItems.takeIf { it.isNotEmpty() }?.let { pulseItems ->
-                                item(key = "pulse_title") {
+                            speedDialItems.takeIf { it.isNotEmpty() }?.let { continueListeningItems ->
+                                item(key = "continue_listening_title") {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Pulse",
+                                                text = stringResource(R.string.continue_listening),
                                                 style = MaterialTheme.typography.titleLarge,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                             Text(
-                                                text = "Your sound, always in motion",
+                                                text = stringResource(R.string.continue_listening_subtitle),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Text(
-                                            text = "PLAY YOUR ROTATION",
+                                            text = stringResource(R.string.continue_listening_label),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.SemiBold,
                                         )
                                     }
                                 }
-                                item(key = "pulse_shelf") {
+                                item(key = "continue_listening_shelf") {
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                                     ) {
                                         items(
-                                            items = pulseItems,
-                                            key = { pulseItem -> "pulse_${pulseItem.id}" },
+                                            items = continueListeningItems,
+                                            key = { pulseItem -> "continue_listening_${pulseItem.id}" },
                                         ) { item ->
                                             val isPinned = item.id in pinnedSpeedDialItemIds
                                             Box(
@@ -1711,72 +1720,108 @@ fun HomeScreen(
 
                         HomeSection.QuickPicks -> {
                             quickPicks?.takeIf { it.isNotEmpty() }?.let { quickPicks ->
-                                item(key = "quick_picks_title") {
-                                    val quickPicksTitle = stringResource(R.string.quick_picks)
-                                    NavigationTitle(
-                                        title = quickPicksTitle,
-                                        onPlayAllClick =
-                                            if (!isListenTogetherGuest) {
-                                                {
-                                                    playerConnection.playQueue(
-                                                        ListQueue(
-                                                            title = quickPicksTitle,
-                                                            items = quickPicks.distinctBy { it.id }.mapNotNull { (it as? SongItem)?.toMediaItem() },
-                                                        ),
-                                                    )
-                                                }
-                                            } else {
-                                                null
-                                            },
-                                    )
-                                }
+                                val quickPickSongs = quickPicks.filterIsInstance<SongItem>().distinctBy { it.id }
+                                if (quickPickSongs.isNotEmpty()) {
+                                    item(key = "quick_picks_title") {
+                                        val quickPicksTitle = stringResource(R.string.quick_picks)
+                                        NavigationTitle(
+                                            title = quickPicksTitle,
+                                            onPlayAllClick =
+                                                if (!isListenTogetherGuest) {
+                                                    {
+                                                        playerConnection.playQueue(
+                                                            ListQueue(
+                                                                title = quickPicksTitle,
+                                                                items = quickPickSongs.map { it.toMediaItem() },
+                                                            ),
+                                                        )
+                                                    }
+                                                } else {
+                                                    null
+                                                },
+                                        )
+                                    }
 
-                                item(key = "quick_picks_list") {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 12.dp)
-                                                .clip(RoundedCornerShape(24.dp))
-                                                .background(
-                                                    Brush.linearGradient(
-                                                        listOf(
-                                                            com.metrolist.music.ui.theme.SevenXTunePalette.SurfaceRaised.copy(alpha = 0.88f),
-                                                            com.metrolist.music.ui.theme.SevenXTunePalette.Surface.copy(alpha = 0.82f),
-                                                        ),
-                                                    ),
+                                    item(key = "quick_picks_list") {
+                                        LazyHorizontalGrid(
+                                            state = quickPicksLazyGridState,
+                                            rows = GridCells.Fixed(4),
+                                            flingBehavior = rememberSnapFlingBehavior(quickPicksSnapLayoutInfoProvider),
+                                            contentPadding =
+                                                WindowInsets.systemBars
+                                                    .only(WindowInsetsSides.Horizontal)
+                                                    .asPaddingValues(),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .height(ListItemHeight * 4),
+                                        ) {
+                                            items(
+                                                items = quickPickSongs,
+                                                key = { "home_quickpick_${it.id}" },
+                                            ) { song ->
+                                                YouTubeListItem(
+                                                    item = song,
+                                                    isActive = song.id == mediaMetadata?.id,
+                                                    isPlaying = isPlaying,
+                                                    isSwipeable = false,
+                                                    trailingContent = {
+                                                        IconButton(
+                                                            onClick = {
+                                                                menuState.show {
+                                                                    YouTubeSongMenu(
+                                                                        song = song,
+                                                                        onDismiss = menuState::dismiss,
+                                                                    )
+                                                                }
+                                                            },
+                                                        ) {
+                                                            Icon(
+                                                                painter = painterResource(R.drawable.more_vert),
+                                                                contentDescription = null,
+                                                            )
+                                                        }
+                                                    },
+                                                    modifier =
+                                                        Modifier
+                                                            .width(horizontalLazyGridItemWidth)
+                                                            .combinedClickable(
+                                                                onClick = {
+                                                                    if (!isListenTogetherGuest) {
+                                                                        if (song.id == mediaMetadata?.id) {
+                                                                            playerConnection.togglePlayPause()
+                                                                        } else {
+                                                                            playerConnection.playQueue(
+                                                                                if (autoRadioQueue) {
+                                                                                    YouTubeQueue.radio(song.toMediaMetadata())
+                                                                                } else {
+                                                                                    ListQueue(
+                                                                                        title = song.title,
+                                                                                        items = listOf(song.toMediaItem()),
+                                                                                    )
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                },
+                                                                onLongClick = {
+                                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                                    menuState.show {
+                                                                        YouTubeSongMenu(
+                                                                            song = song,
+                                                                            onDismiss = menuState::dismiss,
+                                                                        )
+                                                                    }
+                                                                },
+                                                            ),
                                                 )
-                                                .border(
-                                                    1.dp,
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                                    RoundedCornerShape(24.dp),
-                                                )
-                                                .padding(vertical = 4.dp),
-                                    ) {
-                                    LazyHorizontalGrid(
-                                        state = quickPicksLazyGridState,
-                                        rows = GridCells.Fixed(4),
-                                        flingBehavior = rememberSnapFlingBehavior(quickPicksSnapLayoutInfoProvider),
-                                        contentPadding =
-                                            WindowInsets.systemBars
-                                                .only(WindowInsetsSides.Horizontal)
-                                                .asPaddingValues(),
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .height(ListItemHeight * 4),
-                                    ) {
-                                        items(
-                                            items = quickPicks.distinctBy { it.id },
-                                            key = { "home_quickpick_${it.id}" },
-                                        ) { item ->
-                                            ytGridItem(item)
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
+
                         HomeSection.FromTheCommunity -> {
                             communityPlaylists?.takeIf { it.isNotEmpty() }?.let { playlists ->
                                 item(key = "community_playlists_title") {
