@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -31,9 +30,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,15 +45,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +71,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import com.metrolist.music.constants.SleepTimerDefaultKey
+import com.metrolist.music.constants.SleepTimerFadeOutKey
+import com.metrolist.music.constants.SleepTimerStopAfterCurrentSongKey
+import com.metrolist.music.ui.component.ActionPromptDialog
+import com.metrolist.music.utils.makeTimeString
+import com.metrolist.music.utils.safeDataStoreEdit
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -88,7 +100,6 @@ import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.CastButton
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.menu.PlayerMenu
 import com.metrolist.music.ui.utils.ShowMediaInfo
 import com.metrolist.music.utils.rememberEnumPreference
@@ -138,8 +149,8 @@ private fun calculateThumbnailDimensions(
     return ThumbnailDimensions(
         itemWidth = containerWidth,
         containerSize = containerWidth,
-        thumbnailSize = effectiveSize,
-        cornerRadius = cornerRadius * 2
+        thumbnailSize = effectiveSize * 0.88f,
+        cornerRadius = cornerRadius
     )
 }
 
@@ -448,27 +459,186 @@ private fun ThumbnailHeader(
     textColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
     val bottomSheetPageState = LocalBottomSheetPageState.current
+    val sleepTimerDefaultSetTemplate = stringResource(R.string.sleep_timer_default_set)
+    val coroutineScope = rememberCoroutineScope()
+
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
+    val sleepTimerDefault by rememberPreference(SleepTimerDefaultKey, 30f)
+    var sleepTimerValue by remember { mutableFloatStateOf(sleepTimerDefault) }
+    val isAtDefault by remember {
+        derivedStateOf { sleepTimerValue.roundToInt() == sleepTimerDefault.roundToInt() }
+    }
+    LaunchedEffect(sleepTimerDefault) { sleepTimerValue = sleepTimerDefault }
+    val sleepTimerStopAfterCurrentSong by rememberPreference(SleepTimerStopAfterCurrentSongKey, false)
+    val sleepTimerFadeOut by rememberPreference(SleepTimerFadeOutKey, false)
+    val sleepTimerEnabled = remember(
+        playerConnection.service.sleepTimer?.triggerTime,
+        playerConnection.service.sleepTimer?.pauseWhenSongEnd,
+    ) {
+        playerConnection.service.sleepTimer?.isActive ?: false
+    }
+    var sleepTimerTimeLeft by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(sleepTimerEnabled) {
+        if (sleepTimerEnabled) {
+            while (isActive) {
+                sleepTimerTimeLeft =
+                    if (playerConnection.service.sleepTimer?.pauseWhenSongEnd == true) {
+                        playerConnection.player.duration - playerConnection.player.currentPosition
+                    } else {
+                        (playerConnection.service.sleepTimer?.triggerTime ?: 0L) - System.currentTimeMillis()
+                    }
+                delay(1000L)
+            }
+        }
+    }
+
+    if (showSleepTimerDialog) {
+        ActionPromptDialog(
+            titleBar = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sleep_timer),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+            },
+            onDismiss = { showSleepTimerDialog = false },
+            onConfirm = {
+                showSleepTimerDialog = false
+                playerConnection.service.sleepTimer?.start(
+                    minute = sleepTimerValue.roundToInt(),
+                    stopAfterCurrentSong = sleepTimerStopAfterCurrentSong,
+                    fadeOut = sleepTimerFadeOut,
+                )
+            },
+            onCancel = { showSleepTimerDialog = false },
+            onReset = { sleepTimerValue = sleepTimerDefault },
+            content = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.minute,
+                            sleepTimerValue.roundToInt(),
+                            sleepTimerValue.roundToInt(),
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Slider(
+                        value = sleepTimerValue,
+                        onValueChange = { sleepTimerValue = it },
+                        valueRange = 5f..120f,
+                        steps = (120 - 5) / 5 - 1,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (isAtDefault) {
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                coroutineScope.launch {
+                                    context.safeDataStoreEdit { it[SleepTimerDefaultKey] = sleepTimerValue }
+                                }
+                                Toast.makeText(
+                                    context,
+                                    String.format(sleepTimerDefaultSetTemplate, sleepTimerValue.roundToInt()),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        ) {
+                            Text(stringResource(R.string.set_as_default))
+                        }
+                    } else {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    context.safeDataStoreEdit { it[SleepTimerDefaultKey] = sleepTimerValue }
+                                }
+                                Toast.makeText(
+                                    context,
+                                    String.format(sleepTimerDefaultSetTemplate, sleepTimerValue.roundToInt()),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        ) {
+                            Text(stringResource(R.string.set_as_default))
+                        }
+                    }
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            showSleepTimerDialog = false
+                            playerConnection.service.sleepTimer?.start(minute = -1)
+                        },
+                    ) {
+                        Text(stringResource(R.string.end_of_song))
+                    }
+                }
+            },
+        )
+    }
 
     Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(horizontal = 8.dp),
     ) {
         Row(
-            modifier =
-                Modifier
-                    .align(Alignment.CenterEnd),
+            modifier = Modifier.align(Alignment.CenterStart),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = {
+                    if (sleepTimerEnabled) {
+                        playerConnection.service.sleepTimer?.clear()
+                    } else {
+                        showSleepTimerDialog = true
+                    }
+                },
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (sleepTimerEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else textColor.copy(alpha = 0.07f),
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.bedtime),
+                    contentDescription = stringResource(R.string.sleep_timer),
+                    tint = if (sleepTimerEnabled) MaterialTheme.colorScheme.primary else textColor,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            if (sleepTimerEnabled) {
+                Text(
+                    text = makeTimeString(sleepTimerTimeLeft),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = textColor,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(textColor.copy(alpha = 0.08f))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CastButton(
-                tintColor = textColor,
-            )
-
+            CastButton(tintColor = textColor)
             IconButton(
                 onClick = {
                     mediaMetadata ?: return@IconButton
@@ -477,9 +647,7 @@ private fun ThumbnailHeader(
                             mediaMetadata = mediaMetadata,
                             playerBottomSheetState = playerBottomSheetState,
                             onShowDetailsDialog = {
-                                bottomSheetPageState.show {
-                                    ShowMediaInfo(mediaMetadata.id)
-                                }
+                                bottomSheetPageState.show { ShowMediaInfo(mediaMetadata.id) }
                             },
                             onDismiss = menuState::dismiss,
                         )
@@ -572,19 +740,7 @@ private fun ThumbnailItem(
         Box(
             modifier = Modifier
                 .size(dimensions.thumbnailSize)
-                .clip(RoundedCornerShape(dimensions.cornerRadius))
-                .border(
-                    1.5.dp,
-                    Brush.sweepGradient(
-                        listOf(
-                            SevenXTunePalette.Violet,
-                            SevenXTunePalette.ElectricBlue,
-                            SevenXTunePalette.PulsePink,
-                            SevenXTunePalette.Violet,
-                        ),
-                    ),
-                    RoundedCornerShape(dimensions.cornerRadius),
-                )
+.clip(RoundedCornerShape(dimensions.cornerRadius))
         ) {
             if (hidePlayerThumbnail) {
                 HiddenThumbnailPlaceholder(textBackgroundColor = textBackgroundColor)

@@ -355,7 +355,7 @@ class MainActivity : FragmentActivity() {
             listenTogetherManager.disconnect()
         }
         super.onDestroy()
-        val stopServiceOnClear = dataStore.get(StopMusicOnTaskClearKey, false) && isFinishing
+        val stopServiceOnClear = dataStore.get(StopMusicOnTaskClearKey, true) && isFinishing
 
         // Full cleanup - only on actual destroy
         playerConnection?.dispose()

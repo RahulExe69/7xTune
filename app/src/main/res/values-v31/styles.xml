@@ -3,6 +3,13 @@
     <!-- Widget Theme for Android 12+ with Dynamic Colors -->
     <style name="Theme.Widget.Metrolist" parent="@android:style/Theme.DeviceDefault.DayNight" />
 
+    <!-- Use the adaptive 7xTune mark for the Android 12+ launch splash.
+         The system applies the device's adaptive-icon mask (including squircle masks). -->
+    <style name="Theme.Metrolist">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+    </style>
+
     <style name="Theme.Metrolist.Transparent" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
