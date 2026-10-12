@@ -200,14 +200,7 @@ fun AppNavigationBar(
                     )
                     .border(
                         width = 1.dp,
-                        brush =
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                                ),
-                            ),
+                        brush = com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
                         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                     )
                     .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -297,12 +290,7 @@ fun AppNavigationBar(
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     if (isSelected) {
-                                        androidx.compose.ui.graphics.Brush.linearGradient(
-                                            listOf(
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.26f),
-                                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                                            ),
-                                        )
+                                        com.metrolist.music.ui.theme.SevenXTuneGradients.BrandSoft
                                     } else {
                                         androidx.compose.ui.graphics.Brush.linearGradient(
                                             listOf(
@@ -324,12 +312,7 @@ fun AppNavigationBar(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isSelected) {
-                                            androidx.compose.ui.graphics.Brush.linearGradient(
-                                                listOf(
-                                                    MaterialTheme.colorScheme.primary,
-                                                    MaterialTheme.colorScheme.secondary,
-                                                ),
-                                            )
+                                            com.metrolist.music.ui.theme.SevenXTuneGradients.Brand
                                         } else {
                                             androidx.compose.ui.graphics.Brush.linearGradient(
                                                 listOf(
