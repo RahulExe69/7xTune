@@ -261,6 +261,19 @@ val LastSeenVersionKey = stringPreferencesKey("lastSeenVersion")
 val RandomizeHomeOrderKey = booleanPreferencesKey("randomizeHomeOrder")
 val FloatingLyricsEnabledKey = booleanPreferencesKey("floatingLyricsEnabled")
 
+// Pulse shake navigation sensitivity (persisted across app restarts).
+val PulseShakeSensitivityKey = stringPreferencesKey("pulseShakeSensitivity")
+enum class PulseShakeSensitivity {
+    NORMAL,
+    HIGH,
+
+    val triggerThreshold: Float
+        get() = when (this) {
+            NORMAL -> 9.5f
+            HIGH -> 7.2f
+        }
+}
+
 val ShowLikedPlaylistKey = booleanPreferencesKey("show_liked_playlist")
 val ShowDownloadedPlaylistKey = booleanPreferencesKey("show_downloaded_playlist")
 val ShowTopPlaylistKey = booleanPreferencesKey("show_top_playlist")
