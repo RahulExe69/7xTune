@@ -265,7 +265,7 @@ val FloatingLyricsEnabledKey = booleanPreferencesKey("floatingLyricsEnabled")
 val PulseShakeSensitivityKey = stringPreferencesKey("pulseShakeSensitivity")
 enum class PulseShakeSensitivity {
     NORMAL,
-    HIGH,
+    HIGH;
 
     val triggerThreshold: Float
         get() = when (this) {
