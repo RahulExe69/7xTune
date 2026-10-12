@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -620,7 +621,6 @@ private fun ThumbnailHeader(
                 )
             }
             if (sleepTimerEnabled) {
-                val totalSeconds = (sleepTimerTimeLeft / 1000L).coerceAtLeast(0L)
                 Text(
                     text = makeTimeString(sleepTimerTimeLeft),
                     style = MaterialTheme.typography.labelMedium,
