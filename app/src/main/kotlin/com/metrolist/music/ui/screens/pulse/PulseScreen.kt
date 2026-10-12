@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,8 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,6 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -607,65 +609,45 @@ private fun PulsePage(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(
-                        start = 14.dp,
-                        end = 78.dp,
+                        start = 18.dp,
+                        end = 82.dp,
                         top = 20.dp,
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 78.dp,
-                    )
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xB51B1532),
-                                Color(0xD9090716),
-                            ),
-                        ),
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = Color(0x667F6BFF),
-                        shape = RoundedCornerShape(26.dp),
-                    )
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 82.dp,
+                    ),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Text(
-                text = track.reason,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.72f),
+                text = track.reason.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.78f),
             )
             Text(
                 text = track.song.title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
+                maxLines = 2,
             )
             Text(
                 text = track.song.artists.joinToString(", ") { it.name },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.82f),
+                color = Color.White.copy(alpha = 0.88f),
+                maxLines = 1,
             )
 
-            Slider(
-                value = progressFraction,
-                onValueChange = { seekProgress = it },
-                onValueChangeFinished = {
+            PulseProgressBar(
+                progress = progressFraction,
+                enabled = playbackDuration > 0L && isCurrentPage,
+                onProgressChange = { seekProgress = it },
+                onSeekFinished = {
                     if (playbackDuration > 0L) {
                         val target = ((seekProgress ?: progressFraction) * playbackDuration).toLong()
                         playbackPlayer?.seekTo(target.coerceIn(0L, playbackDuration))
                     }
                     seekProgress = null
                 },
-                enabled = playbackDuration > 0L && isCurrentPage,
-                modifier = Modifier.fillMaxWidth().height(24.dp),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color(0xFFD49BFF),
-                    activeTrackColor = Color(0xFF9B4DFF),
-                    inactiveTrackColor = Color.White.copy(alpha = 0.24f),
-                    disabledThumbColor = Color.White.copy(alpha = 0.28f),
-                    disabledActiveTrackColor = Color(0xFF9B4DFF).copy(alpha = 0.35f),
-                    disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
-                ),
+                modifier = Modifier.padding(top = 6.dp),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -674,24 +656,22 @@ private fun PulsePage(
                 Text(
                     text = formatPulseTime((progressFraction * playbackDuration).toLong()),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = Color.White.copy(alpha = 0.78f),
                 )
                 Text(
                     text = formatPulseTime(playbackDuration),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = Color.White.copy(alpha = 0.78f),
                 )
             }
-
             PulseWaveform(
                 isPlaying = isPlaying,
-                modifier = Modifier.padding(top = 1.dp, bottom = 1.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 1.dp),
             )
-
             Text(
                 text = stringResource(R.string.pulse_swipe_hint),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.62f),
+                color = Color.White.copy(alpha = 0.72f),
             )
         }
 
@@ -734,6 +714,86 @@ private fun PulsePage(
                     ),
                 onClick = onToggleShakeToSkip,
                 selected = shakeToSkipEnabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PulseProgressBar(
+    progress: Float,
+    enabled: Boolean,
+    onProgressChange: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val trackHeight = 4.dp
+    val activeColor = Color(0xFFB15CFF)
+    val thumbColor = Color(0xFFE3C2FF)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .then(
+                if (enabled) {
+                    Modifier
+                        .pointerInput(enabled) {
+                            detectTapGestures { offset ->
+                                onProgressChange((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                onSeekFinished()
+                            }
+                        }
+                        .pointerInput(enabled) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    onProgressChange((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                },
+                                onDrag = { change, _ ->
+                                    onProgressChange((change.position.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                    change.consume()
+                                },
+                                onDragEnd = onSeekFinished,
+                                onDragCancel = onSeekFinished,
+                            )
+                        }
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
+            val centerY = size.height / 2f
+            val radius = trackHeight.toPx() / 2f
+            val fillWidth = size.width * progress.coerceIn(0f, 1f)
+
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.28f),
+                topLeft = Offset(0f, centerY - radius),
+                size = Size(size.width, radius * 2f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+            )
+            if (fillWidth > 0f) {
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color(0xFF8C3DFF), activeColor, Color(0xFFD59AFF)),
+                        endX = fillWidth.coerceAtLeast(1f),
+                    ),
+                    topLeft = Offset(0f, centerY - radius),
+                    size = Size(fillWidth, radius * 2f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                )
+            }
+            drawCircle(
+                color = activeColor.copy(alpha = 0.18f),
+                radius = 9.dp.toPx(),
+                center = Offset(fillWidth.coerceIn(0f, size.width), centerY),
+            )
+            drawCircle(
+                color = thumbColor,
+                radius = 4.dp.toPx(),
+                center = Offset(fillWidth.coerceIn(0f, size.width), centerY),
             )
         }
     }
