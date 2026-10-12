@@ -49,6 +49,10 @@ import com.metrolist.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,6 +93,8 @@ class HomeViewModel @Inject constructor(
     val isRefreshing = MutableStateFlow(false)
     val isLoading = MutableStateFlow(false)
     val isRandomizing = MutableStateFlow(false)
+
+    private var quickPicksJob: Job? = null
 
     // Personal Quick Picks are generated only on Home load/refresh and remain stable for the session.
     val quickPicks = MutableStateFlow<List<YTItem>?>(null)
@@ -137,8 +143,8 @@ class HomeViewModel @Inject constructor(
         ).map { songs -> songs.map(::songToSpeedDialItem) }
 
     private val recentlyLikedSongs =
-        database.likedSongsByCreateDateAsc()
-            .map { songs -> songs.asReversed().take(20).map(::songToSpeedDialItem) }
+        database.likedSongsByCreateDateDescFlow(20)
+            .map { songs -> songs.map(::songToSpeedDialItem) }
 
     private val savedSpeedDialPlaylists =
         accountPlaylists.map { it.orEmpty() }
@@ -361,11 +367,9 @@ class HomeViewModel @Inject constructor(
             .filterVideoSongs(hideVideoSongs)
 
         val likedSongs = database
-            .likedSongsByCreateDateAsc()
+            .likedSongsByCreateDateDescFlow(30)
             .first()
-            .asReversed()
             .filterVideoSongs(hideVideoSongs)
-            .take(30)
 
         val seedSongs =
             (familiarSongs.take(6) + recentSongs.take(6) + likedSongs.take(6))
@@ -415,6 +419,7 @@ class HomeViewModel @Inject constructor(
                 }.awaitAll().flatten()
             }
 
+        currentCoroutineContext().ensureActive()
         val freshSeed = System.currentTimeMillis()
 
         quickPicks.value =
@@ -512,11 +517,21 @@ class HomeViewModel @Inject constructor(
 
         // Phase 1: Load essential sections in parallel — local DB (fast) + YouTube home page.
         // isLoading is set to false as soon as all Phase 1 tasks complete so the UI appears quickly.
-        coroutineScope {
-            if (regeneratePersonalQuickPicks) {
-                launch(Dispatchers.IO) { getQuickPicks() }
-            }
+        if (regeneratePersonalQuickPicks) {
+            quickPicksJob?.cancel()
+            quickPicksJob =
+                viewModelScope.launch(Dispatchers.IO) {
+                    try {
+                        getQuickPicks()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.tag("HomeViewModel").w(e, "Failed to load personal Quick Picks")
+                    }
+                }
+        }
 
+        coroutineScope {
             launch(Dispatchers.IO) {
                 forgottenFavorites.value = database.forgottenFavorites().first()
                     .filterVideoSongs(hideVideoSongs).shuffled().take(20)
