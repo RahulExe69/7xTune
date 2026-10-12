@@ -1012,16 +1012,21 @@ class MainActivity : FragmentActivity() {
                                                 androidx.compose.foundation.Image(
                                                     painter = painterResource(R.drawable.brand_wordmark),
                                                     contentDescription = "7xTune — Feel More Music",
+                                                    // Match the responsive 7xAnime navbar wordmark box exactly.
                                                     modifier = Modifier
                                                         .width(
                                                             when {
-                                                                LocalConfiguration.current.screenWidthDp >= 1024 -> 190.dp
-                                                                LocalConfiguration.current.screenWidthDp >= 640 -> 168.dp
-                                                                else -> 142.dp
+                                                                LocalConfiguration.current.screenWidthDp >= 1024 -> 146.dp
+                                                                LocalConfiguration.current.screenWidthDp >= 640 -> 134.dp
+                                                                else -> 122.dp
                                                             },
                                                         )
                                                         .height(
-                                                            if (LocalConfiguration.current.screenWidthDp >= 1024) 44.dp else 36.dp,
+                                                            when {
+                                                                LocalConfiguration.current.screenWidthDp >= 1024 -> 48.dp
+                                                                LocalConfiguration.current.screenWidthDp >= 640 -> 44.dp
+                                                                else -> 40.dp
+                                                            },
                                                         ),
                                                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                                                 )
