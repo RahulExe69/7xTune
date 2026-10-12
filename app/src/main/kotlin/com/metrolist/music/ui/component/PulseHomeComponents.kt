@@ -74,13 +74,7 @@ fun PulseHomeHeader(
                 .border(
                     width = 1.dp,
                     brush =
-                        Brush.linearGradient(
-                            listOf(
-                                SevenXTunePalette.Violet.copy(alpha = 0.42f),
-                                SevenXTunePalette.ElectricBlue.copy(alpha = 0.16f),
-                                SevenXTunePalette.PulsePink.copy(alpha = 0.26f),
-                            ),
-                        ),
+                        com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
                     shape = RoundedCornerShape(30.dp),
                 )
                 .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -95,12 +89,7 @@ fun PulseHomeHeader(
                         .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    SevenXTunePalette.Violet,
-                                    SevenXTunePalette.ElectricBlue,
-                                ),
-                            ),
+                            com.metrolist.music.ui.theme.SevenXTuneGradients.Brand,
                         ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -278,13 +267,7 @@ fun PulseSpeedDialHero(
                 .background(SevenXTunePalette.SurfaceRaised)
                 .border(
                     1.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            SevenXTunePalette.Violet.copy(alpha = if (isActive) 0.72f else 0.26f),
-                            SevenXTunePalette.ElectricBlue.copy(alpha = 0.18f),
-                            SevenXTunePalette.PulsePink.copy(alpha = 0.18f),
-                        ),
-                    ),
+                    com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
                     shape,
                 ),
     ) {
