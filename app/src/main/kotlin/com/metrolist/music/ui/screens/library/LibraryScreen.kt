@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,7 +83,10 @@ fun LibraryScreen() {
                     .weight(1f)
                     .fillMaxWidth(),
         ) {
-            when (filterType) {
+            // Keep each category's lazy layout nodes and scroll state isolated.
+            // This prevents stale headers/items from being reused across category changes.
+            key(filterType) {
+                when (filterType) {
                 LibraryFilter.LIBRARY ->
                     LibraryMixScreen(
                         navController = navController,
@@ -122,6 +126,7 @@ fun LibraryScreen() {
                         navController,
                         { filterType = LibraryFilter.LIBRARY },
                     )
+                }
             }
         }
     }
