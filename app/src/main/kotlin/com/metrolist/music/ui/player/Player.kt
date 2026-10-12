@@ -1432,13 +1432,13 @@ fun BottomSheetPlayer(
                                     ),
                                 modifier =
                                     Modifier
-                                        .height(68.dp)
-                                        .weight(backButtonWeight),
+                                        .height(54.dp)
+                                        .weight(0.9f),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_previous),
                                     contentDescription = null,
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(26.dp),
                                 )
                             }
 
@@ -1472,8 +1472,8 @@ fun BottomSheetPlayer(
                                     ),
                                 modifier =
                                     Modifier
-                                        .height(68.dp)
-                                        .weight(playPauseWeight)
+                                        .height(54.dp)
+                                        .weight(1.25f)
                                         .focusRequester(focusRequester),
                             ) {
                                 Icon(
@@ -1496,7 +1496,7 @@ fun BottomSheetPlayer(
 
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
 
                             FilledIconButton(
                                 onClick = playerConnection::seekToNext,
@@ -1510,13 +1510,13 @@ fun BottomSheetPlayer(
                                     ),
                                 modifier =
                                     Modifier
-                                        .height(68.dp)
-                                        .weight(nextButtonWeight),
+                                        .height(54.dp)
+                                        .weight(0.9f),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_next),
                                     contentDescription = null,
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(26.dp),
                                 )
                             }
 
@@ -1524,7 +1524,7 @@ fun BottomSheetPlayer(
                                 modifier =
                                     Modifier
                                         .weight(0.48f)
-                                        .height(68.dp),
+                                        .height(54.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 ResizableIconButton(
@@ -1537,7 +1537,7 @@ fun BottomSheetPlayer(
                                     color = TextBackgroundColor,
                                     modifier =
                                         Modifier
-                                            .size(44.dp)
+                                            .size(34.dp)
                                             .alpha(
                                                 if (isListenTogetherGuest || repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f,
                                             ),
