@@ -65,6 +65,10 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: false
 
+      - name: Verify approved launcher icon
+        shell: bash
+        run: bash .github/scripts/verify-launcher-icon.sh
+
       - name: Build 7xTune
         shell: bash
         run: |
@@ -75,7 +79,7 @@ jobs:
         if: inputs.build_type == 'debug'
         uses: actions/upload-artifact@v4
         with:
-          name: 7xTune-v${{ inputs.version_name }}-debug-apk
+          name: 7xTune-v${{ inputs.version_name }}-debug-apk-${{ github.sha }}
           path: artifacts/7xTune-v${{ inputs.version_name }}-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -84,7 +88,7 @@ jobs:
         if: inputs.build_type == 'debug'
         uses: actions/upload-artifact@v4
         with:
-          name: 7xTune-v${{ inputs.version_name }}-debug-checksum
+          name: 7xTune-v${{ inputs.version_name }}-debug-checksum-${{ github.sha }}
           path: artifacts/7xTune-v${{ inputs.version_name }}-debug.apk.sha256
           if-no-files-found: error
           retention-days: 30
