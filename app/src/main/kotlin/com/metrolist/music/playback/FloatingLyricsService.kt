@@ -27,6 +27,12 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.datastore.preferences.core.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.metrolist.music.constants.FloatingLyricsEnabledKey
+import com.metrolist.music.utils.dataStore
 import com.metrolist.music.R
 import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.lyrics.LyricsEntry
@@ -52,9 +58,13 @@ import kotlin.math.min
 class FloatingLyricsService : Service() {
     companion object {
         const val ACTION_TOGGLE = "com.sevenx.tune.action.TOGGLE_FLOATING_LYRICS"
+        const val ACTION_SET_ENABLED = "com.sevenx.tune.action.SET_FLOATING_LYRICS_ENABLED"
+        const val EXTRA_ENABLED = "com.sevenx.tune.extra.FLOATING_LYRICS_ENABLED"
+
         private const val MAX_PLAYING_REFRESH_INTERVAL_MS = 750L
         private const val IDLE_TICK_INTERVAL_MS = 1_000L
         private const val LOCKED_WINDOW_ALPHA = 0.70f
+        private const val UNLOCKED_PANEL_FILL_ALPHA = 214
         private const val UNSYNCED_LINE_INTERVAL_MS = 4_000L
     }
 
@@ -73,6 +83,9 @@ class FloatingLyricsService : Service() {
     private var unsyncedLyrics: List<String> = emptyList()
     private var isLoadingLyrics = false
     private var isLocked = false
+    private var isEnabled = false
+    private var isAppForeground = true
+    private var isOverlayAttached = false
     private var displayedLines: Triple<String, String, String>? = null
     private var lastPlaybackState: Boolean? = null
 
@@ -93,6 +106,21 @@ class FloatingLyricsService : Service() {
                 renderLyrics()
                 val isPlaying = runCatching { musicService?.player?.isPlaying == true }.getOrDefault(false)
                 handler.postDelayed(this, nextTickDelay(isPlaying))
+            }
+        }
+
+    private val appLifecycleObserver =
+        LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    isAppForeground = true
+                    updateOverlayVisibility()
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    isAppForeground = false
+                    updateOverlayVisibility()
+                }
+                else -> Unit
             }
         }
 
@@ -130,47 +158,125 @@ class FloatingLyricsService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        val appLifecycle = ProcessLifecycleOwner.get().lifecycle
+        isAppForeground = appLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        appLifecycle.addObserver(appLifecycleObserver)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_TOGGLE && overlayView != null) {
-            // A locked overlay is deliberately untouchable, so Pulse is the safe way to unlock it.
-            // Once unlocked, pressing the Pulse action again closes the overlay as before.
-            if (isLocked) {
-                setLocked(false)
-            } else {
-                stopSelf()
+        scope.launch {
+            val requestedEnabled =
+                when (intent?.action) {
+                    ACTION_SET_ENABLED -> intent.getBooleanExtra(EXTRA_ENABLED, false)
+                    ACTION_TOGGLE -> !isEnabled
+                    else -> runCatching {
+                        dataStore.data.first()[FloatingLyricsEnabledKey] ?: false
+                    }.getOrDefault(false)
+                }
+
+            if (!requestedEnabled) {
+                isEnabled = false
+                persistEnabled(false)
+                stopSelf(startId)
+                return@launch
             }
-            return START_NOT_STICKY
+
+            if (!Settings.canDrawOverlays(this@FloatingLyricsService)) {
+                isEnabled = false
+                persistEnabled(false)
+                if (intent != null) {
+                    Toast.makeText(
+                        this@FloatingLyricsService,
+                        R.string.floating_lyrics_permission_required,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+                stopSelf(startId)
+                return@launch
+            }
+
+            isEnabled = true
+            persistEnabled(true)
+
+            if (overlayView == null) {
+                try {
+                    createOverlay()
+                } catch (error: Exception) {
+                    android.util.Log.e("FloatingLyrics", "Unable to create floating lyrics overlay", error)
+                    isEnabled = false
+                    persistEnabled(false)
+                    Toast.makeText(
+                        this@FloatingLyricsService,
+                        R.string.floating_lyrics_start_failed,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    stopSelf(startId)
+                    return@launch
+                }
+            }
+
+            if (!isMusicServiceBound) {
+                isMusicServiceBound =
+                    bindService(
+                        Intent(this@FloatingLyricsService, MusicService::class.java),
+                        musicConnection,
+                        BIND_AUTO_CREATE,
+                    )
+            }
+            updateOverlayVisibility()
         }
-        if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, R.string.floating_lyrics_permission_required, Toast.LENGTH_LONG).show()
+        return START_STICKY
+    }
+
+    private suspend fun persistEnabled(enabled: Boolean) {
+        runCatching {
+            dataStore.edit { preferences ->
+                preferences[FloatingLyricsEnabledKey] = enabled
+            }
+        }.onFailure { error ->
+            android.util.Log.w("FloatingLyrics", "Unable to persist floating lyrics mode", error)
+        }
+    }
+
+    private fun disableAndStop() {
+        isEnabled = false
+        updateOverlayVisibility()
+        scope.launch {
+            persistEnabled(false)
             stopSelf()
-            return START_NOT_STICKY
         }
+    }
 
-        if (overlayView == null) {
+    /**
+     * The overlay only attaches when mode is enabled and the app has left the foreground.
+     * Removing the actual windows (rather than making them transparent) ensures they cannot
+     * intercept touches while the user is using 7xTune.
+     */
+    private fun updateOverlayVisibility() {
+        val view = overlayView ?: return
+        val shouldAttach =
+            isEnabled &&
+                !isAppForeground &&
+                Settings.canDrawOverlays(this)
+
+        if (shouldAttach && !isOverlayAttached) {
+            val params = windowParams ?: return
             try {
-                createOverlay()
+                windowManager.addView(view, params)
+                isOverlayAttached = true
+                if (isLocked) showLockedControl()
+                handler.removeCallbacks(ticker)
+                handler.post(ticker)
             } catch (error: Exception) {
-                android.util.Log.e("FloatingLyrics", "Unable to create floating lyrics overlay", error)
-                Toast.makeText(this, R.string.floating_lyrics_start_failed, Toast.LENGTH_LONG).show()
-                stopSelf()
-                return START_NOT_STICKY
+                android.util.Log.w("FloatingLyrics", "Unable to show floating lyrics overlay", error)
             }
+        } else if (!shouldAttach && isOverlayAttached) {
+            handler.removeCallbacks(ticker)
+            removeLockedControl()
+            runCatching { windowManager.removeView(view) }
+            isOverlayAttached = false
         }
-
-        if (!isMusicServiceBound) {
-            isMusicServiceBound =
-                bindService(
-                    Intent(this, MusicService::class.java),
-                    musicConnection,
-                    BIND_AUTO_CREATE,
-                )
-        }
-        handler.removeCallbacks(ticker)
-        handler.post(ticker)
-        return START_NOT_STICKY
     }
 
     private fun createOverlay() {
@@ -182,7 +288,7 @@ class FloatingLyricsService : Service() {
                 clipToPadding = false
                 background =
                     roundedBackground(
-                        fill = Color.argb(238, 21, 23, 31),
+                        fill = Color.argb(UNLOCKED_PANEL_FILL_ALPHA, 21, 23, 31),
                         radius = dp(22).toFloat(),
                         stroke = Color.argb(46, 255, 255, 255),
                     )
@@ -235,7 +341,7 @@ class FloatingLyricsService : Service() {
             iconButton(
                 icon = R.drawable.close,
                 description = getString(R.string.floating_lyrics_close),
-            ) { stopSelf() },
+            ) { disableAndStop() },
             buttonLayoutParams(),
         )
         card.addView(headerView, matchWidthWrapHeight())
@@ -314,10 +420,10 @@ class FloatingLyricsService : Service() {
                 alpha = 1f
             }
 
-        windowManager.addView(card, params)
         overlayView = card
         windowParams = params
         renderLyrics()
+        updateOverlayVisibility()
     }
 
     /**
@@ -349,7 +455,7 @@ class FloatingLyricsService : Service() {
             controlsView.visibility = View.VISIBLE
             card?.background =
                 roundedBackground(
-                    fill = Color.argb(238, 21, 23, 31),
+                    fill = Color.argb(UNLOCKED_PANEL_FILL_ALPHA, 21, 23, 31),
                     radius = dp(22).toFloat(),
                     stroke = Color.argb(46, 255, 255, 255),
                 )
@@ -360,8 +466,12 @@ class FloatingLyricsService : Service() {
         lockButton.contentDescription =
             getString(if (locked) R.string.floating_lyrics_unlock else R.string.floating_lyrics_lock)
 
-        card?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
-        if (locked) showLockedControl()
+        if (isOverlayAttached) {
+            card?.let { view -> runCatching { windowManager.updateViewLayout(view, params) } }
+            if (locked) showLockedControl()
+        } else {
+            removeLockedControl()
+        }
     }
 
     /**
@@ -369,7 +479,7 @@ class FloatingLyricsService : Service() {
      * window. It sits exactly where the lock button sits when unlocked, so lock/unlock never jumps.
      */
     private fun showLockedControl() {
-        if (lockedControlView != null) return
+        if (!isOverlayAttached || lockedControlView != null) return
         val mainParams = windowParams ?: return
 
         val unlockButton =
@@ -637,13 +747,15 @@ class FloatingLyricsService : Service() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycleObserver)
         handler.removeCallbacks(ticker)
         trackingJob?.cancel()
         lyricsJob?.cancel()
         removeLockedControl()
-        if (overlayView != null) {
+        if (isOverlayAttached) {
             overlayView?.let { view -> runCatching { windowManager.removeView(view) } }
         }
+        isOverlayAttached = false
         overlayView = null
         if (isMusicServiceBound) {
             runCatching { unbindService(musicConnection) }
