@@ -370,20 +370,20 @@ fun LoginScreen(
                                 }
                             }
                         settings.apply {
-                        javaScriptEnabled = true
-                        domStorageEnabled = true
-                        useWideViewPort = true
-                        loadWithOverviewMode = true
-                        textZoom = 100
-                        setSupportZoom(false)
-                        builtInZoomControls = false
-                        displayZoomControls = false
-                    }
-                    overScrollMode = View.OVER_SCROLL_NEVER
-                    isHorizontalScrollBarEnabled = false
-                    isVerticalScrollBarEnabled = false
-                    setBackgroundColor(android.graphics.Color.WHITE)
-                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            javaScriptEnabled = true
+                            domStorageEnabled = true
+                            useWideViewPort = true
+                            loadWithOverviewMode = true
+                            textZoom = 100
+                            setSupportZoom(false)
+                            builtInZoomControls = false
+                            displayZoomControls = false
+                        }
+                        overScrollMode = View.OVER_SCROLL_NEVER
+                        isHorizontalScrollBarEnabled = false
+                        isVerticalScrollBarEnabled = false
+                        setBackgroundColor(android.graphics.Color.WHITE)
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         addJavascriptInterface(jsInterface, "Android")
                         webViewRef = this
                         if (isSwitchingChannel) {
