@@ -197,6 +197,10 @@ interface DatabaseDao {
     fun likedSongsByCreateDateAsc(): Flow<List<Song>>
 
     @Transaction
+    @Query("SELECT * FROM song WHERE liked ORDER BY likedDate DESC, rowId DESC LIMIT :limit")
+    fun likedSongsByCreateDateDescFlow(limit: Int): Flow<List<Song>>
+
+    @Transaction
     @Query("SELECT * FROM song WHERE liked ORDER BY likedDate DESC, rowId DESC LIMIT :limit OFFSET :offset")
     suspend fun likedSongsByCreateDateDesc(limit: Int, offset: Int): List<Song>
 
@@ -1602,7 +1606,12 @@ interface DatabaseDao {
 
     @Transaction
     @Query(
-        "SELECT song.* FROM (SELECT * from related_song_map GROUP BY relatedSongId) map JOIN song ON song.id = map.relatedSongId where songId = :songId",
+        """
+        SELECT DISTINCT song.*
+        FROM related_song_map
+        JOIN song ON song.id = related_song_map.relatedSongId
+        WHERE related_song_map.songId = :songId
+        """,
     )
     fun getRelatedSongs(songId: String): Flow<List<Song>>
 
