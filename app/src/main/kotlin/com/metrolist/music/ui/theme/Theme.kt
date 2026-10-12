@@ -100,7 +100,21 @@ fun MetrolistTheme(
 
 private fun ColorScheme.midnightPulseSurfaces(darkTheme: Boolean): ColorScheme =
     if (!darkTheme) {
-        this
+        // A soft lavender-white canvas keeps light mode recognizably 7xTune without
+        // turning every surface into a saturated brand colour.
+        copy(
+            background = Color(0xFFF8F6FF),
+            onBackground = Color(0xFF211A31),
+            surface = Color(0xFFFFFBFF),
+            onSurface = Color(0xFF211A31),
+            surfaceVariant = Color(0xFFF0EBFA),
+            onSurfaceVariant = Color(0xFF5F566F),
+            inverseSurface = SevenXTunePalette.Surface,
+            inverseOnSurface = SevenXTunePalette.TextPrimary,
+            surfaceTint = SevenXTunePalette.Violet,
+            outline = Color(0xFF8176A6).copy(alpha = 0.42f),
+            outlineVariant = Color(0xFF8176A6).copy(alpha = 0.22f),
+        )
     } else {
         copy(
             background = SevenXTunePalette.Midnight,
@@ -112,6 +126,8 @@ private fun ColorScheme.midnightPulseSurfaces(darkTheme: Boolean): ColorScheme =
             inverseSurface = SevenXTunePalette.TextPrimary,
             inverseOnSurface = SevenXTunePalette.Midnight,
             surfaceTint = SevenXTunePalette.Violet,
+            outline = SevenXTunePalette.Hairline,
+            outlineVariant = SevenXTunePalette.Hairline.copy(alpha = 0.72f),
         )
     }
 
