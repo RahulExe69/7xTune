@@ -212,7 +212,12 @@ internal data class QuickPicksSectionSelection(
     val suppressedHomePageSectionIndexes: Set<Int>,
 ) {
     val authoritativeSection: HomeSection?
-        get() = HomeSection.QuickPicks.takeIf { hasDedicatedQuickPicks }
+        get() =
+            if (hasDedicatedQuickPicks) {
+                HomeSection.QuickPicks
+            } else {
+                suppressedHomePageSectionIndexes.minOrNull()?.let(HomeSection::HomePageSection)
+            }
 }
 
 private fun String.normalizedQuickPicksKey(): String =
@@ -262,6 +267,9 @@ internal fun orderHomeSections(
     val fixedTopSections =
         buildList {
             if (sections.contains(HomeSection.SpeedDial)) add(HomeSection.SpeedDial)
+            quickPicksSection?.takeIf { it in sections }?.let { section ->
+                if (section !in this) add(section)
+            }
         }
 
     val remainingSections = sections.filter { it !in fixedTopSections.toSet() }
