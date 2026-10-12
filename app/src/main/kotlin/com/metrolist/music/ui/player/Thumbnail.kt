@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -150,8 +149,8 @@ private fun calculateThumbnailDimensions(
     return ThumbnailDimensions(
         itemWidth = containerWidth,
         containerSize = containerWidth,
-        thumbnailSize = effectiveSize,
-        cornerRadius = 14.dp
+        thumbnailSize = effectiveSize * 0.88f,
+        cornerRadius = cornerRadius
     )
 }
 
