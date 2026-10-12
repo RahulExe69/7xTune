@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -456,6 +457,7 @@ private fun PulsePage(
 ) {
     val latestTogglePlayPause = rememberUpdatedState(onTogglePlayPause)
     val latestHoldPlaybackSpeed = rememberUpdatedState(onHoldPlaybackSpeed)
+    var isSpeedBoostActive by remember(track.song.id) { mutableStateOf(false) }
     val playbackPlayer = LocalPlayerConnection.current?.player
 
     val playbackPosition by produceState(
@@ -491,11 +493,17 @@ private fun PulsePage(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val longPress = awaitLongPressOrCancellation(down.id)
                         if (longPress != null) {
-                            if (isCurrentPage) latestHoldPlaybackSpeed.value(true)
+                            if (isCurrentPage) {
+                                isSpeedBoostActive = true
+                                latestHoldPlaybackSpeed.value(true)
+                            }
                             try {
                                 waitForUpOrCancellation()
                             } finally {
-                                if (isCurrentPage) latestHoldPlaybackSpeed.value(false)
+                                if (isCurrentPage) {
+                                    latestHoldPlaybackSpeed.value(false)
+                                    isSpeedBoostActive = false
+                                }
                             }
                         } else {
                             val up = waitForUpOrCancellation()
@@ -573,6 +581,27 @@ private fun PulsePage(
             color = Color.White.copy(alpha = 0.88f),
         )
 
+        if (isSpeedBoostActive) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(WindowInsets.statusBars.asPaddingValues())
+                        .padding(end = 18.dp, top = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xD51A1030))
+                        .border(1.dp, Color(0xFFB56BFF), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = "2× SPEED",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFE3C5FF),
+                )
+            }
+        }
+
         Column(
             modifier =
                 Modifier
@@ -630,6 +659,14 @@ private fun PulsePage(
                 },
                 enabled = playbackDuration > 0L && isCurrentPage,
                 modifier = Modifier.fillMaxWidth().height(24.dp),
+                colors = SliderDefaults.colors(
+                    thumbColor = Color(0xFFD49BFF),
+                    activeTrackColor = Color(0xFF9B4DFF),
+                    inactiveTrackColor = Color.White.copy(alpha = 0.24f),
+                    disabledThumbColor = Color.White.copy(alpha = 0.28f),
+                    disabledActiveTrackColor = Color(0xFF9B4DFF).copy(alpha = 0.35f),
+                    disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
+                ),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
