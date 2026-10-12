@@ -7,10 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -489,29 +486,27 @@ private fun PulsePage(
                 .fillMaxSize()
                 .background(Color.Black)
                 .pointerInput(track.song.id, isCurrentPage) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val longPress = awaitLongPressOrCancellation(down.id)
-                        if (longPress != null) {
+                    var speedHoldStarted = false
+                    detectTapGestures(
+                        onTap = {
+                            if (isCurrentPage) latestTogglePlayPause.value()
+                        },
+                        onLongPress = {
                             if (isCurrentPage) {
+                                speedHoldStarted = true
                                 isSpeedBoostActive = true
                                 latestHoldPlaybackSpeed.value(true)
                             }
-                            try {
-                                waitForUpOrCancellation()
-                            } finally {
-                                if (isCurrentPage) {
-                                    latestHoldPlaybackSpeed.value(false)
-                                    isSpeedBoostActive = false
-                                }
+                        },
+                        onPress = {
+                            tryAwaitRelease()
+                            if (speedHoldStarted) {
+                                latestHoldPlaybackSpeed.value(false)
+                                isSpeedBoostActive = false
+                                speedHoldStarted = false
                             }
-                        } else {
-                            val up = waitForUpOrCancellation()
-                            if (up != null && isCurrentPage) {
-                                latestTogglePlayPause.value()
-                            }
-                        }
-                    }
+                        },
+                    )
                 },
     ) {
         val highQualityThumbnail =
