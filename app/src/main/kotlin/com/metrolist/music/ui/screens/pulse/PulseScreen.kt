@@ -6,6 +6,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,11 +35,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,7 +74,9 @@ import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.sqrt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.media3.common.PlaybackParameters
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
@@ -79,6 +89,7 @@ import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.playback.FloatingLyricsService
 import com.metrolist.music.viewmodels.PulseTrack
 import com.metrolist.music.viewmodels.PulseViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import com.metrolist.music.utils.rememberPreference
 
@@ -128,6 +139,15 @@ fun PulseScreen() {
     val playerConnection = LocalPlayerConnection.current
     val latestPlayerConnection = rememberUpdatedState(playerConnection)
     var shakeToSkipEnabled by rememberSaveable { mutableStateOf(false) }
+    var originalPlaybackParameters by remember { mutableStateOf<PlaybackParameters?>(null) }
+
+    DisposableEffect(playerConnection) {
+        onDispose {
+            originalPlaybackParameters?.let { parameters ->
+                runCatching { playerConnection?.player?.setPlaybackParameters(parameters) }
+            }
+        }
+    }
     val currentSongState = playerConnection?.currentSong?.collectAsStateWithLifecycle()
     val currentSong = currentSongState?.value
     val effectivelyPlayingState = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()
@@ -184,20 +204,15 @@ fun PulseScreen() {
                                 y = rawY
                             }
 
-                            val horizontalAcceleration = kotlin.math.abs(x)
+                            val accelerationMagnitude = sqrt(x * x + y * y)
                             // Re-arm only after the phone settles, so one shake cannot skip several tracks.
-                            if (horizontalAcceleration < 2.5f) {
+                            if (accelerationMagnitude < 2.4f) {
                                 isArmed = true
                                 return
                             }
 
-                            // Ignore casual movement; require a stronger, predominantly horizontal shake.
-                            if (!isArmed ||
-                                horizontalAcceleration < 6.5f ||
-                                horizontalAcceleration < kotlin.math.abs(y) * 1.5f
-                            ) {
-                                return
-                            }
+                            // Use the total motion vector rather than an axis/sign that varies by device orientation.
+                            if (!isArmed || accelerationMagnitude < 7.2f) return
 
                             val now = SystemClock.elapsedRealtime()
                             if (now - lastTriggerAt < 1_000L) return
@@ -205,14 +220,7 @@ fun PulseScreen() {
                             isArmed = false
 
                             val player = latestPlayerConnection.value?.player ?: return
-                            // On this device, positive X corresponds to the intended rightward shake.
-                            runCatching {
-                                if (x > 0f) {
-                                    player.seekToNextMediaItem()
-                                } else {
-                                    player.seekToPreviousMediaItem()
-                                }
-                            }
+                            runCatching { player.seekToNextMediaItem() }
                         }
 
                         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -362,6 +370,20 @@ fun PulseScreen() {
                     onTogglePlayPause = {
                         playerConnection?.togglePlayPause()
                     },
+                    onHoldPlaybackSpeed = { holding ->
+                        val player = playerConnection?.player ?: return@PulsePage
+                        if (holding) {
+                            if (originalPlaybackParameters == null) {
+                                originalPlaybackParameters = player.playbackParameters
+                                player.setPlaybackParameters(
+                                    PlaybackParameters(2f, player.playbackParameters.pitch),
+                                )
+                            }
+                        } else {
+                            originalPlaybackParameters?.let(player::setPlaybackParameters)
+                            originalPlaybackParameters = null
+                        }
+                    },
                     onFloatingLyrics = onFloatingLyrics,
                     floatingLyricsEnabled = floatingLyricsEnabled,
                     shakeToSkipEnabled = shakeToSkipEnabled,
@@ -426,16 +448,63 @@ private fun PulsePage(
     onLike: () -> Unit,
     onAddToQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    onHoldPlaybackSpeed: (Boolean) -> Unit,
     onFloatingLyrics: () -> Unit,
     floatingLyricsEnabled: Boolean,
     shakeToSkipEnabled: Boolean,
     onToggleShakeToSkip: () -> Unit,
 ) {
+    val latestTogglePlayPause = rememberUpdatedState(onTogglePlayPause)
+    val latestHoldPlaybackSpeed = rememberUpdatedState(onHoldPlaybackSpeed)
+    val playbackPlayer = LocalPlayerConnection.current?.player
+
+    val playbackPosition by produceState(
+        initialValue = 0L,
+        key1 = playbackPlayer,
+        key2 = isCurrentPage,
+    ) {
+        if (playbackPlayer == null) {
+            value = 0L
+        } else {
+            while (isCurrentPage) {
+                value = playbackPlayer.currentPosition.coerceAtLeast(0L)
+                delay(250L)
+            }
+        }
+    }
+    val playbackDuration = playbackPlayer?.duration?.takeIf { it > 0L } ?: 0L
+    var seekProgress by remember(track.song.id) { mutableStateOf<Float?>(null) }
+    val progressFraction =
+        if (playbackDuration > 0L) {
+            (seekProgress ?: (playbackPosition.toFloat() / playbackDuration.toFloat())).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(Color.Black)
+                .pointerInput(track.song.id, isCurrentPage) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val longPress = awaitLongPressOrCancellation(down.id)
+                        if (longPress != null) {
+                            if (isCurrentPage) latestHoldPlaybackSpeed.value(true)
+                            try {
+                                waitForUpOrCancellation()
+                            } finally {
+                                if (isCurrentPage) latestHoldPlaybackSpeed.value(false)
+                            }
+                        } else {
+                            val up = waitForUpOrCancellation()
+                            if (up != null && isCurrentPage) {
+                                latestTogglePlayPause.value()
+                            }
+                        }
+                    }
+                },
     ) {
         val highQualityThumbnail =
             remember(track.song.thumbnail) {
@@ -510,12 +579,27 @@ private fun PulsePage(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(
-                        start = 18.dp,
-                        end = 82.dp,
+                        start = 14.dp,
+                        end = 78.dp,
                         top = 20.dp,
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 82.dp,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 78.dp,
+                    )
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xB51B1532),
+                                Color(0xD9090716),
+                            ),
+                        ),
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Color(0x667F6BFF),
+                        shape = RoundedCornerShape(26.dp),
+                    )
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Text(
                 text = track.reason,
@@ -534,9 +618,38 @@ private fun PulsePage(
                 color = Color.White.copy(alpha = 0.82f),
             )
 
+            Slider(
+                value = progressFraction,
+                onValueChange = { seekProgress = it },
+                onValueChangeFinished = {
+                    if (playbackDuration > 0L) {
+                        val target = ((seekProgress ?: progressFraction) * playbackDuration).toLong()
+                        playbackPlayer?.seekTo(target.coerceIn(0L, playbackDuration))
+                    }
+                    seekProgress = null
+                },
+                enabled = playbackDuration > 0L && isCurrentPage,
+                modifier = Modifier.fillMaxWidth().height(24.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = formatPulseTime((progressFraction * playbackDuration).toLong()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+                Text(
+                    text = formatPulseTime(playbackDuration),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+            }
+
             PulseWaveform(
                 isPlaying = isPlaying,
-                modifier = Modifier.padding(top = 2.dp, bottom = 1.dp),
+                modifier = Modifier.padding(top = 1.dp, bottom = 1.dp),
             )
 
             Text(
@@ -665,6 +778,11 @@ private fun PulseAction(
             tint = Color.White,
         )
     }
+}
+
+private fun formatPulseTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds / 1_000L).coerceAtLeast(0L)
+    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
 }
 
 @Composable
