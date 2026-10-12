@@ -216,7 +216,7 @@ internal data class QuickPicksSectionSelection(
             if (hasDedicatedQuickPicks) {
                 HomeSection.QuickPicks
             } else {
-                suppressedHomePageSectionIndexes.minOrNull()?.let(HomeSection::HomePageSection)
+                suppressedHomePageSectionIndexes.minOrNull()?.let { index -> HomeSection.HomePageSection(index) }
             }
 }
 
