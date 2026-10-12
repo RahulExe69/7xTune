@@ -1013,8 +1013,16 @@ class MainActivity : FragmentActivity() {
                                                     painter = painterResource(R.drawable.brand_wordmark),
                                                     contentDescription = "7xTune — Feel More Music",
                                                     modifier = Modifier
-                                                        .width(180.dp)
-                                                        .height(58.dp),
+                                                        .width(
+                                                            when {
+                                                                LocalConfiguration.current.screenWidthDp >= 1024 -> 190.dp
+                                                                LocalConfiguration.current.screenWidthDp >= 640 -> 168.dp
+                                                                else -> 142.dp
+                                                            },
+                                                        )
+                                                        .height(
+                                                            if (LocalConfiguration.current.screenWidthDp >= 1024) 44.dp else 36.dp,
+                                                        ),
                                                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                                                 )
                                             } else {
