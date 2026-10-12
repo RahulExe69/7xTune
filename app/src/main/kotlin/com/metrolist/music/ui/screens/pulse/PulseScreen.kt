@@ -392,10 +392,11 @@ fun PulseScreen() {
                                 sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
 
                         if (shakeToSkipEnabled || hasMotionSensor) {
-                            shakeToSkipEnabled = !shakeToSkipEnabled
+                            val enabled = !shakeToSkipEnabled
+                            shakeToSkipEnabled = enabled
                             Toast.makeText(
                                 context,
-                                if (shakeToSkipEnabled) R.string.pulse_shake_to_skip_enabled else R.string.pulse_shake_to_skip_disabled,
+                                if (enabled) R.string.pulse_shake_to_skip_enabled else R.string.pulse_shake_to_skip_disabled,
                                 Toast.LENGTH_SHORT,
                             ).show()
                         } else {
