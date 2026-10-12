@@ -269,13 +269,6 @@ fun SettingsScreen(
                 ) { showChangelog.value = true },
             )
 
-            add(
-                SettingsEntry(
-                    painterResource(R.drawable.info),
-                    stringResource(R.string.about),
-                    "7xTune details, website and open-source licence",
-                ) { navController.navigate("settings/about") },
-            )
         }
 
         SettingsSectionCard(
@@ -333,6 +326,19 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             ReleaseNotesCard()
         }
+
+        Spacer(Modifier.height(14.dp))
+
+        SettingsSectionCard(
+            title = "7x",
+            entries = listOf(
+                SettingsEntry(
+                    painterResource(R.drawable.info),
+                    stringResource(R.string.about),
+                    "A little about 7xTune and its creator",
+                ) { navController.navigate("settings/about") },
+            ),
+        )
 
         Spacer(Modifier.height(20.dp))
     }
