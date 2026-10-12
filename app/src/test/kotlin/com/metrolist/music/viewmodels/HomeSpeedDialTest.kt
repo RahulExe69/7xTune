@@ -2,67 +2,58 @@ package com.metrolist.music.viewmodels
 
 import com.metrolist.innertube.models.SongItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeSpeedDialTest {
     @Test
-    fun `recent and frequent history fill speed dial without copying quick picks or home`() {
-        val pinned = song("pinned")
-        val recent = song("recent")
-        val frequent = song("frequent")
-        val resume = song("resume")
-        val favorite = song("favorite")
+    fun `pinned items lead the shelf and duplicate ids are removed across sources`() {
+        val result =
+            buildPersonalSpeedDialItems(
+                pinned = listOf(song("pinned"), song("also-pinned")),
+                mostPlayed = listOf(song("pinned"), song("frequent")),
+                liked = listOf(song("frequent"), song("liked")),
+                savedPlaylists = listOf(song("playlist")),
+                recent = listOf(song("recent"), song("liked")),
+                resume = listOf(song("resume"), song("recent")),
+            )
 
-        val result = buildSpeedDialItems(
-            pinned = listOf(pinned),
-            recent = listOf(recent, pinned.copy(title = "duplicate")),
-            frequent = listOf(frequent, recent.copy(title = "duplicate recent")),
-            resume = listOf(resume),
-            favorites = listOf(favorite, frequent.copy(title = "duplicate frequent")),
+        assertEquals(
+            listOf("pinned", "also-pinned", "frequent", "liked", "playlist", "recent", "resume"),
+            result.map { it.id },
         )
-
-        assertEquals(listOf("pinned", "recent", "frequent", "resume", "favorite"), result.map { it.id })
     }
 
     @Test
-    fun `pinned items always stay first and total items are capped at 27`() {
-        val pinned = listOf(song("pinned"))
-        val recent = (1..12).map { song("recent-$it") }
-        val frequent = (1..12).map { song("frequent-$it") }
-        val resume = (1..6).map { song("resume-$it") }
-        val favorites = (1..9).map { song("favorite-$it") }
+    fun `shelf is capped at 27 unique items`() {
+        val result =
+            buildPersonalSpeedDialItems(
+                pinned = listOf(song("pinned")),
+                mostPlayed = (1..12).map { song("frequent-$it") },
+                liked = (1..12).map { song("liked-$it") },
+                savedPlaylists = (1..12).map { song("playlist-$it") },
+                recent = (1..12).map { song("recent-$it") },
+                resume = (1..12).map { song("resume-$it") },
+            )
 
-        val result = buildSpeedDialItems(pinned, recent, frequent, resume, favorites)
-
-        assertEquals("pinned", result.first().id)
         assertEquals(27, result.size)
-        assertEquals(result.size, result.distinctBy { it.id }.size)
+        assertEquals(result.size, result.map { it.id }.distinct().size)
+        assertEquals("pinned", result.first().id)
     }
 
     @Test
-    fun `empty history still preserves pinned items`() {
-        val pinned = song("pinned")
+    fun `fresh install with no listening history produces no invented shelf items`() {
+        val result =
+            buildPersonalSpeedDialItems(
+                pinned = emptyList(),
+                mostPlayed = emptyList(),
+                liked = emptyList(),
+                savedPlaylists = emptyList(),
+                recent = emptyList(),
+                resume = emptyList(),
+            )
 
-        val result = buildSpeedDialItems(
-            pinned = listOf(pinned),
-            recent = emptyList(),
-            frequent = emptyList(),
-            resume = emptyList(),
-            favorites = emptyList(),
-        )
-
-        assertEquals(listOf("pinned"), result.map { it.id })
-    }
-
-
-    @Test
-    fun `live session plays are merged ahead of persisted history without duplicates`() {
-        val session = listOf(song("current"), song("older-session"))
-        val persisted = listOf(song("persisted"), song("current").copy(title = "duplicate"))
-
-        val result = (session + persisted).distinctBy { it.id }
-
-        assertEquals(listOf("current", "older-session", "persisted"), result.map { it.id })
+        assertTrue(result.isEmpty())
     }
 
     private fun song(id: String) =
