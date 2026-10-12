@@ -80,6 +80,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.constants.FloatingLyricsEnabledKey
+import com.metrolist.music.constants.PulseShakeSensitivity
+import com.metrolist.music.constants.PulseShakeSensitivityKey
 import com.metrolist.music.R
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
@@ -91,6 +93,7 @@ import com.metrolist.music.viewmodels.PulseViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.utils.rememberEnumPreference
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -99,6 +102,10 @@ fun PulseScreen() {
     val context = LocalContext.current
     val (floatingLyricsEnabled, onFloatingLyricsEnabledChange) =
         rememberPreference(FloatingLyricsEnabledKey, defaultValue = false)
+    val (pulseShakeSensitivity, _) = rememberEnumPreference(
+        PulseShakeSensitivityKey,
+        defaultValue = PulseShakeSensitivity.NORMAL,
+    )
 
     val setFloatingLyricsEnabled: (Boolean) -> Unit = { enabled ->
         onFloatingLyricsEnabledChange(enabled)
@@ -161,7 +168,7 @@ fun PulseScreen() {
         queueWindows.getOrNull(currentWindowIndex)?.mediaItem?.mediaId ?: currentSong?.id
 
     // Register sensors only while this Pulse screen is active and the user has enabled the feature.
-    DisposableEffect(shakeToSkipEnabled, context) {
+    DisposableEffect(shakeToSkipEnabled, pulseShakeSensitivity, context) {
         if (!shakeToSkipEnabled) {
             onDispose { }
         } else {
@@ -211,7 +218,7 @@ fun PulseScreen() {
                             }
 
                             // Only interpret side-to-side shakes as track navigation; ignore mostly vertical motion.
-                            if (!isArmed || accelerationMagnitude < 7.2f || abs(x) < abs(y)) return
+                            if (!isArmed || accelerationMagnitude < pulseShakeSensitivity.triggerThreshold || abs(x) < abs(y)) return
 
                             val now = SystemClock.elapsedRealtime()
                             if (now - lastTriggerAt < 1_000L) return
