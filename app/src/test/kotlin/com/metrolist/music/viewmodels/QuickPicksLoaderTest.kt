@@ -14,8 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class QuickPicksLoaderTest {
-    private fun loader() = QuickPicksLoader<String>(limit = 20, shuffle = { it }) { it }
+class LegacyQuickPicksLoaderTest {
+    private fun loader() = LegacyQuickPicksLoader<String>(limit = 20, shuffle = { it }) { it }
 
     /** A load whose local and network stages finish only when the test completes them. */
     private class GatedLoad {
@@ -23,7 +23,7 @@ class QuickPicksLoaderTest {
         val similar = CompletableDeferred<List<String>>()
         lateinit var job: Job
 
-        fun start(scope: CoroutineScope, loader: QuickPicksLoader<String>): GatedLoad {
+        fun start(scope: CoroutineScope, loader: LegacyQuickPicksLoader<String>): GatedLoad {
             job =
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     loader.load(local = { local.await() }, similar = { similar.await() })
@@ -34,7 +34,7 @@ class QuickPicksLoaderTest {
 
     private suspend fun settle() = repeat(10) { yield() }
 
-    private suspend fun QuickPicksLoader<String>.loadNow(
+    private suspend fun LegacyQuickPicksLoader<String>.loadNow(
         local: List<String>,
         similar: List<String> = emptyList(),
     ) = load(local = { local }, similar = { similar })
@@ -101,7 +101,7 @@ class QuickPicksLoaderTest {
     @Test
     fun `enrichment adds new songs deduplicated and limited`() =
         runBlocking {
-            val loader = QuickPicksLoader<String>(limit = 3, shuffle = { it }) { it }
+            val loader = LegacyQuickPicksLoader<String>(limit = 3, shuffle = { it }) { it }
             loader.loadNow(local = listOf("a", "b", "a"), similar = listOf("b", "c", "d"))
             assertEquals(listOf("a", "b", "c"), loader.items.value)
         }
@@ -110,7 +110,7 @@ class QuickPicksLoaderTest {
     fun `enrichment adding nothing new does not reshuffle the early local result`() =
         runBlocking {
             var shuffles = 0
-            val loader = QuickPicksLoader<String>(shuffle = { shuffles++; it }) { it }
+            val loader = LegacyQuickPicksLoader<String>(shuffle = { shuffles++; it }) { it }
             loader.loadNow(local = listOf("a", "b"), similar = listOf("b"))
             assertEquals(listOf("a", "b"), loader.items.value)
             assertEquals(1, shuffles)
