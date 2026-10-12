@@ -39,6 +39,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Verify approved launcher icon
+        shell: bash
+        run: bash .github/scripts/verify-launcher-icon.sh
+
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -142,7 +146,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: 7xTune-gms-debug-${{ github.run_number }}
+          name: 7xTune-gms-debug-${{ github.run_number }}-${{ github.sha }}
           path: app/build/outputs/apk/gms/debug/*.apk
           if-no-files-found: error
           retention-days: 7
