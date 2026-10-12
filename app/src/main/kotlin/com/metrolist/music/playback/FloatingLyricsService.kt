@@ -429,7 +429,8 @@ class FloatingLyricsService : Service() {
     /**
      * Locking is intentionally window-level: FLAG_NOT_TOUCHABLE lets every tap reach the app below.
      * Android 12+ also requires a sufficiently translucent application overlay for pass-through input.
-     * Because the whole window becomes untouchable, unlock is handled by the Pulse action.
+     * A small separate unlock target remains available while the app is backgrounded; the Pulse
+     * mode toggle can always disable the overlay entirely.
      */
     private fun setLocked(locked: Boolean) {
         if (isLocked == locked) return
