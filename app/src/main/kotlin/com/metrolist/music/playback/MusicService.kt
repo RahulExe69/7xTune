@@ -4326,7 +4326,7 @@ class MusicService :
         }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (dataStore.get(StopMusicOnTaskClearKey, false)) {
+        if (dataStore.get(StopMusicOnTaskClearKey, true)) {
             stopOnTaskClear()
         } else {
             super.onTaskRemoved(rootIntent)
