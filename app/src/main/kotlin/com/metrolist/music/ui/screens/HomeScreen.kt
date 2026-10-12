@@ -249,8 +249,7 @@ internal fun selectQuickPicksSection(
             index.takeIf { section.isHomePageQuickPicksCandidate(localizedQuickPicksTitle) }
         }
 
-    // The active shelf is always 7xTune's personal engine. Any HomePage Quick Picks shelf
-    // is suppressed so the two systems can never compete for the same section.
+    // Prefer personal picks when available; otherwise promote the first official Quick Picks shelf.
     return QuickPicksSectionSelection(
         hasDedicatedQuickPicks = !dedicatedQuickPicks.isNullOrEmpty(),
         suppressedHomePageSectionIndexes = quickPicksSectionIndexes.toSet(),
@@ -1721,9 +1720,7 @@ fun HomeScreen(
 
                         HomeSection.QuickPicks -> {
                             quickPicks?.takeIf { it.isNotEmpty() }?.let { quickPicks ->
-                                val quickPickSongs = remember(quickPicks) {
-                                    quickPicks.filterIsInstance<SongItem>().distinctBy { it.id }
-                                }
+                                val quickPickSongs = quickPicks.filterIsInstance<SongItem>().distinctBy { it.id }
                                 if (quickPickSongs.isNotEmpty()) {
                                     item(key = "quick_picks_title") {
                                         val quickPicksTitle = stringResource(R.string.quick_picks)
