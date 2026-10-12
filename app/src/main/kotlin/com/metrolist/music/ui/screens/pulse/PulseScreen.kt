@@ -500,11 +500,14 @@ private fun PulsePage(
                             }
                         },
                         onPress = {
-                            tryAwaitRelease()
-                            if (speedHoldStarted) {
-                                latestHoldPlaybackSpeed.value(false)
-                                isSpeedBoostActive = false
-                                speedHoldStarted = false
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                if (speedHoldStarted) {
+                                    latestHoldPlaybackSpeed.value(false)
+                                    isSpeedBoostActive = false
+                                    speedHoldStarted = false
+                                }
                             }
                         },
                     )
