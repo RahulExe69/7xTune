@@ -102,6 +102,11 @@ sha256sum "artifacts/${APK_FILE}" | tee "artifacts/${APK_FILE}.sha256"
 echo "APK_FILE=${APK_FILE}" >> "${GITHUB_ENV}"
 
 if [[ "${BUILD_TYPE}" == "release" ]]; then
+  # Annotated source tags require an author identity on clean GitHub runners.
+  # Configure it locally so the release can finish after the APK has built.
+  git config user.name "github-actions[bot]"
+  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
   : "${RELEASE_REPO_TOKEN:?RELEASE_REPO_TOKEN is required}"
   : "${GITHUB_TOKEN:?GITHUB_TOKEN is required}"
   export GH_TOKEN="${GITHUB_TOKEN}"
