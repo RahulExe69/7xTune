@@ -3,10 +3,9 @@
     <!-- Widget Theme for Android 12+ with Dynamic Colors -->
     <style name="Theme.Widget.Metrolist" parent="@android:style/Theme.DeviceDefault.DayNight" />
 
-    <!-- Use the adaptive 7xTune mark for the Android 12+ launch splash.
-         Keep the same NoActionBar, edge-to-edge base as values/styles.xml.
-         Omitting the parent here makes Android 12+ fall back to a framework
-         theme with a native ActionBar and opaque system navigation bar. -->
+    <!-- Use the actual packaged launcher artwork for the Android 12+ splash.
+         Android applies its system icon mask, giving the square source a squircle presentation.
+         Keep the same NoActionBar, edge-to-edge base as values/styles.xml. -->
     <style name="Theme.Metrolist" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -17,8 +16,8 @@
         <item name="android:enforceNavigationBarContrast" tools:ignore="NewApi">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
-        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_static</item>
+        <item name="android:windowSplashScreenBackground">#100B1A</item>
     </style>
 
     <style name="Theme.Metrolist.Transparent" parent="@android:style/Theme.Translucent.NoTitleBar">
