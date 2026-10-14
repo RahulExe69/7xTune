@@ -592,6 +592,19 @@ fun PlayerMenu(
 
         item {
             Material3MenuGroup(
+                items = listOf(
+                    AudioFileDownloadMenuItem(
+                        mediaMetadata = mediaMetadata,
+                        onDismiss = onDismiss,
+                    ),
+                ),
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+
+        item {
+            Material3MenuGroup(
                 items =
                     buildList {
                         add(
