@@ -524,7 +524,7 @@ fun AlbumMenu(
 
                             else -> {
                                 Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.action_download)) },
+                                    title = { Text(text = stringResource(R.string.action_save_offline)) },
                                     description = { Text(text = stringResource(R.string.download_desc)) },
                                     icon = {
                                         Icon(
