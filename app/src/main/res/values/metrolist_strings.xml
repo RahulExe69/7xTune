@@ -435,6 +435,10 @@
     <string name="add_to_library_desc">Save to your library</string>
     <string name="download_desc">Download for offline playback</string>
     <string name="action_save_offline">Save offline</string>
+    <string name="download_audio_file">Download audio file</string>
+    <string name="audio_file_saved_legacy">Audio file saved to 7xTune app storage</string>
+    <string name="audio_file_progress">Downloading audio file · %1$d%%</string>
+    <string name="audio_downloads_notification_channel">Audio file downloads</string>
     <string name="download_file_desc">Save an audio file to Download/7x/7xTune</string>
     <string name="download_file_sign_in_required">Sign in through Account Center to unlock Download</string>
     <string name="audio_file_saved">Audio file saved to Download/7x/7xTune</string>
