@@ -2485,7 +2485,8 @@ fun HomeScreen(
             HideOnScrollFAB(
                 visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
                 lazyListState = lazylistState,
-                icon = R.drawable.shuffle,
+                icon = R.drawable.sevenx_shuffle,
+                brandStyle = true,
                 onClick = {
                     if (!isListenTogetherGuest) {
                         val local =
@@ -2555,9 +2556,6 @@ fun HomeScreen(
                             }
                         }
                     }
-                },
-                onRecognitionClick = {
-                    navController.navigate("recognition")
                 },
             )
         }

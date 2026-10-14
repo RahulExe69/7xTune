@@ -617,7 +617,7 @@ fun YouTubeSongMenu(
                         }
                         else -> {
                             Material3MenuItemData(
-                                title = { Text(text = stringResource(R.string.action_download)) },
+                                title = { Text(text = stringResource(R.string.action_save_offline)) },
                                 description = { Text(text = stringResource(R.string.download_desc)) },
                                 icon = {
                                     Icon(
@@ -632,6 +632,19 @@ fun YouTubeSongMenu(
                         }
                     }
                 )
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+
+        item {
+            Material3MenuGroup(
+                items = listOf(
+                    AudioFileDownloadMenuItem(
+                        mediaMetadata = song.toMediaMetadata(),
+                        onDismiss = onDismiss,
+                    ),
+                ),
             )
         }
 

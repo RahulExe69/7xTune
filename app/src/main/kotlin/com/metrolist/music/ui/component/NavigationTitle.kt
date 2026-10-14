@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,15 +87,23 @@ fun NavigationTitle(
         onPlayAllClick?.let { playAllClick ->
             IconButton(
                 onClick = playAllClick,
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
-                    .background(com.metrolist.music.ui.theme.SevenXTuneGradients.BrandSoft)
-                    .border(1.dp, com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline, RoundedCornerShape(12.dp)),
+                modifier =
+                    Modifier
+                        .padding(end = 8.dp)
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(com.metrolist.music.ui.theme.SevenXTuneGradients.Brand)
+                        .border(
+                            1.dp,
+                            com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
+                            RoundedCornerShape(13.dp),
+                        ),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.play),
+                    painter = painterResource(R.drawable.sevenx_play_filled),
                     contentDescription = stringResource(R.string.play_all),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }

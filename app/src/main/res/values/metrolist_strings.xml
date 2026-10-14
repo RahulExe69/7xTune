@@ -434,6 +434,17 @@
     <string name="add_to_queue_desc">Add to the end of the queue</string>
     <string name="add_to_library_desc">Save to your library</string>
     <string name="download_desc">Download for offline playback</string>
+    <string name="action_save_offline">Save offline</string>
+    <string name="download_audio_file">Download audio file</string>
+    <string name="audio_file_saved_legacy">Audio file saved to 7xTune app storage</string>
+    <string name="audio_file_progress">Downloading audio file · %1$d%%</string>
+    <string name="audio_downloads_notification_channel">Audio file downloads</string>
+    <string name="download_file_desc">Save an audio file to Download/7x/7xTune</string>
+    <string name="download_file_sign_in_required">Sign in through Account Center to unlock Download</string>
+    <string name="audio_file_saved">Audio file saved to Download/7x/7xTune</string>
+    <string name="audio_file_failed">Could not download the audio file</string>
+    <string name="audio_file_downloading">Preparing audio file…</string>
+    <string name="sevenx_theme_desc">Keep 7xTune’s signature colours across the app while choosing a comfortable light or dark surface.</string>
     <string name="add_to_playlist_desc">Add to a playlist</string>
     <string name="refetch_desc">Refresh metadata from YouTube Music</string>
     <string name="share_desc">Share a link to this item</string>

@@ -106,7 +106,7 @@ fun LocalPlaylistMenu(
 
             else -> {
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.action_download)) },
+                    title = { Text(stringResource(R.string.action_save_offline)) },
                     description = { Text(stringResource(R.string.download_playlist_desc)) },
                     icon = {
                         Icon(
@@ -365,7 +365,7 @@ fun AutoPlaylistMenu(
 
             else -> {
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.action_download)) },
+                    title = { Text(stringResource(R.string.action_save_offline)) },
                     description = { Text(stringResource(R.string.download_playlist_desc)) },
                     icon = {
                         Icon(
@@ -545,7 +545,7 @@ fun TopPlaylistMenu(
 
             else -> {
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.action_download)) },
+                    title = { Text(stringResource(R.string.action_save_offline)) },
                     description = { Text(stringResource(R.string.download_playlist_desc)) },
                     icon = {
                         Icon(
@@ -709,7 +709,7 @@ fun CachePlaylistMenu(
 
             else -> {
                 Material3MenuItemData(
-                    title = { Text(stringResource(R.string.action_download)) },
+                    title = { Text(stringResource(R.string.action_save_offline)) },
                     description = { Text(stringResource(R.string.download_playlist_desc)) },
                     icon = {
                         Icon(
