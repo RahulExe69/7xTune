@@ -11,16 +11,16 @@ import androidx.compose.ui.unit.dp
  * consistency does not come at the cost of per-frame rendering work.
  */
 object SevenXTunePalette {
-    val Midnight = Color(0xFF090817)
+    val Midnight = Color(0xFF121029)
     val MidnightSoft = Color(0xFF0F0E1D)
     val Surface = Color(0xFF141324)
     val SurfaceRaised = Color(0xFF1B1930)
     val SurfaceBright = Color(0xFF242141)
     val SurfaceHighlight = Color(0xFF30294B)
 
-    val Violet = Color(0xFF9D72FF)
-    val ElectricBlue = Color(0xFF67D8FF)
-    val PulsePink = Color(0xFFFF76C8)
+    val Violet = Color(0xFF7657FF)
+    val ElectricBlue = Color(0xFF4BCBFF)
+    val PulsePink = Color(0xFFF34BD8)
     val Magenta = Color(0xFFE84DFF)
 
     val TextPrimary = Color(0xFFF5F1FF)
