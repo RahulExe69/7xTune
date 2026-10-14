@@ -967,6 +967,19 @@ fun SongMenu(
 
         item {
             Material3MenuGroup(
+                items = listOf(
+                    AudioFileDownloadMenuItem(
+                        mediaMetadata = song.toMediaMetadata(),
+                        onDismiss = onDismiss,
+                    ),
+                ),
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+
+        item {
+            Material3MenuGroup(
                 items =
                     buildList {
                         // Don't show "View Artist" for podcast episodes
