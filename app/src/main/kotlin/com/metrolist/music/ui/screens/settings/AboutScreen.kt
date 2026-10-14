@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.BuildConfig
