@@ -6,6 +6,11 @@
 package com.metrolist.music.playback
 
 import android.content.Context
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
 import android.net.ConnectivityManager
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -61,6 +66,13 @@ import java.time.LocalDateTime
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.metrolist.music.extensions.isUserLoggedIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
 
 @Singleton
 class DownloadUtil
@@ -386,6 +398,273 @@ constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Exports a real audio file to the user's Downloads folder. This is deliberately
+     * separate from [download], which stores media for in-app offline playback.
+     */
+    fun downloadAudioFile(mediaMetadata: MediaMetadata) {
+        scope.launch {
+            if (!context.isUserLoggedIn()) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, R.string.download_file_sign_in_required, Toast.LENGTH_LONG).show()
+                }
+                return@launch
+            }
+
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, R.string.audio_file_downloading, Toast.LENGTH_SHORT).show()
+            }
+
+            try {
+                val savedToPublicDownloads = saveAudioFile(mediaMetadata)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        context,
+                        if (savedToPublicDownloads) R.string.audio_file_saved else R.string.audio_file_saved_legacy,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).e(error, "Could not export audio file for ${mediaMetadata.id}")
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, R.string.audio_file_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private suspend fun saveAudioFile(mediaMetadata: MediaMetadata): Boolean = withContext(Dispatchers.IO) {
+        // Re-check the Account Center session at the point the export actually starts.
+        check(context.isUserLoggedIn()) { "Sign in through Account Center to download audio files" }
+
+        val song = database.songEntity(mediaMetadata.id)
+        val playbackData = InnerTubeXPlayer.playerResponseForPlayback(
+            videoId = mediaMetadata.id,
+            audioQuality = audioQuality,
+            connectivityManager = connectivityManager,
+            contentHints = ContentHints(
+                isExplicit = song?.explicit,
+                isUploaded = song?.isUploaded,
+            ),
+            allowBoundedRange = false,
+        ).getOrThrow()
+
+        val mimeType = playbackData.format.mimeType.substringBefore(';').trim().ifBlank { "audio/mp4" }
+        val extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+            ?: when (mimeType.lowercase(Locale.ROOT)) {
+                "audio/webm" -> "webm"
+                "audio/ogg", "application/ogg" -> "ogg"
+                "audio/mpeg" -> "mp3"
+                else -> "m4a"
+            }
+        val safeBaseName = audioFileBaseName(mediaMetadata)
+        val contentLength = playbackData.format.contentLength?.takeIf { it > 0L } ?: run {
+            val request = okhttp3.Request.Builder()
+                .get()
+                .url(playbackData.streamUrl)
+                .apply {
+                    playbackData.streamHeaders.forEach { (name, value) -> header(name, value) }
+                }
+                .header("Range", "bytes=0-0")
+                .build()
+            try {
+                streamHttpClient.newCall(request).execute().use { response ->
+                    downloadContentLength(
+                        statusCode = response.code,
+                        contentRange = response.header("Content-Range"),
+                        contentLength = response.header("Content-Length"),
+                    )
+                }
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+        val streamUrl = if (contentLength != null && "&range=" !in playbackData.streamUrl) {
+            "${playbackData.streamUrl}&range=0-${contentLength - 1}"
+        } else {
+            playbackData.streamUrl
+        }
+        val request = okhttp3.Request.Builder()
+            .get()
+            .url(streamUrl)
+            .apply {
+                playbackData.streamHeaders.forEach { (name, value) -> header(name, value) }
+            }
+            .build()
+
+        val publicDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/7x/7xTune"
+        val legacyDirectory = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "7x/7xTune")
+        if (!publicDownloads && !legacyDirectory.exists() && !legacyDirectory.mkdirs() && !legacyDirectory.isDirectory) {
+            throw IOException("Could not create the app's download folder")
+        }
+
+        val displayName = if (publicDownloads) {
+            uniquePublicAudioFileName("$safeBaseName.$extension", relativePath)
+        } else {
+            uniqueLegacyAudioFileName("$safeBaseName.$extension", legacyDirectory)
+        }
+
+        var insertedUri: android.net.Uri? = null
+        var legacyFile: File? = null
+        val notificationId = (mediaMetadata.id.hashCode() and 0x7fffffff).coerceAtLeast(1)
+        try {
+            val output = if (publicDownloads) {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                insertedUri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IOException("MediaStore refused to create the output file")
+                context.contentResolver.openOutputStream(insertedUri!!, "w")
+                    ?: throw IOException("Could not open the output file")
+            } else {
+                legacyFile = File(legacyDirectory, displayName)
+                legacyFile!!.outputStream()
+            }
+
+            streamHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("Audio stream request failed with HTTP ${response.code}")
+                }
+                val body = response.body ?: throw IOException("Audio stream returned an empty response")
+                val expectedLength = contentLength ?: body.contentLength().takeIf { it > 0L }
+                updateAudioFileNotification(notificationId, mediaMetadata.title, 0, expectedLength == null)
+                output.use { destination ->
+                    body.byteStream().use { source ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var totalBytes = 0L
+                        var lastNotificationAt = 0L
+                        while (true) {
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            destination.write(buffer, 0, count)
+                            totalBytes += count
+                            val now = System.currentTimeMillis()
+                            if (now - lastNotificationAt >= 500L) {
+                                val progress = expectedLength?.takeIf { it > 0L }
+                                    ?.let { ((totalBytes * 100L) / it).toInt().coerceIn(0, 99) }
+                                updateAudioFileNotification(notificationId, mediaMetadata.title, progress, expectedLength == null)
+                                lastNotificationAt = now
+                            }
+                        }
+                        destination.flush()
+                    }
+                }
+            }
+
+            insertedUri?.let { uri ->
+                val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                context.contentResolver.update(uri, values, null, null)
+            }
+            updateAudioFileNotification(notificationId, mediaMetadata.title, 100, false, completed = true)
+            publicDownloads
+        } catch (error: Exception) {
+            insertedUri?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
+            legacyFile?.let { runCatching { it.delete() } }
+            updateAudioFileNotification(notificationId, mediaMetadata.title, null, true, failed = true)
+            throw error
+        }
+    }
+
+    private fun audioFileBaseName(mediaMetadata: MediaMetadata): String {
+        val artistNames = mediaMetadata.artists.map { it.name.trim() }.filter { it.isNotEmpty() }
+        val rawName = if (artistNames.isEmpty()) mediaMetadata.title else "${artistNames.joinToString(", ")} - ${mediaMetadata.title}"
+        return rawName
+            .replace(Regex("[\\u0000-\\u001F<>:\"/\\\\|?*]"), "_")
+            .trim()
+            .trim('.')
+            .take(140)
+            .ifBlank { "7xTune audio" }
+    }
+
+    private fun uniquePublicAudioFileName(fileName: String, relativePath: String): String {
+        val dot = fileName.lastIndexOf('.')
+        val base = if (dot > 0) fileName.substring(0, dot) else fileName
+        val extension = if (dot > 0) fileName.substring(dot) else ""
+        var candidate = fileName
+        var index = 2
+        while (true) {
+            val exists = runCatching {
+                context.contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                    "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                    arrayOf(candidate, relativePath),
+                    null,
+                )?.use { it.moveToFirst() } ?: false
+            }.getOrDefault(false)
+            if (!exists) return candidate
+            candidate = "$base ($index)$extension"
+            index++
+        }
+    }
+
+    private fun uniqueLegacyAudioFileName(fileName: String, directory: File): String {
+        val dot = fileName.lastIndexOf('.')
+        val base = if (dot > 0) fileName.substring(0, dot) else fileName
+        val extension = if (dot > 0) fileName.substring(dot) else ""
+        var candidate = fileName
+        var index = 2
+        while (File(directory, candidate).exists()) {
+            candidate = "$base ($index)$extension"
+            index++
+        }
+        return candidate
+    }
+
+    private fun updateAudioFileNotification(
+        notificationId: Int,
+        title: String,
+        progress: Int?,
+        indeterminate: Boolean,
+        completed: Boolean = false,
+        failed: Boolean = false,
+    ) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val channelId = "sevenx_audio_file_downloads"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.createNotificationChannel(
+                android.app.NotificationChannel(
+                    channelId,
+                    context.getString(R.string.audio_downloads_notification_channel),
+                    android.app.NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.app.Notification.Builder(context, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            android.app.Notification.Builder(context)
+        }
+        builder
+            .setSmallIcon(R.drawable.download)
+            .setContentTitle(title)
+            .setContentText(
+                when {
+                    completed -> context.getString(R.string.audio_file_saved)
+                    failed -> context.getString(R.string.audio_file_failed)
+                    progress != null -> context.getString(R.string.audio_file_progress, progress)
+                    else -> context.getString(R.string.audio_file_downloading)
+                },
+            )
+            .setOngoing(!completed && !failed)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(completed || failed)
+        if (completed || failed) {
+            builder.setProgress(0, 0, false)
+        } else {
+            builder.setProgress(100, progress ?: 0, indeterminate)
+        }
+        runCatching { notificationManager.notify(notificationId, builder.build()) }
     }
 
     fun download(songId: String) {
