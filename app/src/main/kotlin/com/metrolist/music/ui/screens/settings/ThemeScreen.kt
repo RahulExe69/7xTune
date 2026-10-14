@@ -238,21 +238,3 @@ private fun ThemeModeCard(
         }
     }
 }
-
-enum class DarkMode {
-    ON,
-    OFF,
-    AUTO,
-}
-
-enum class NavigationTab {
-    HOME,
-    SEARCH,
-    LIBRARY,
-}
-
-enum class LyricsPosition {
-    LEFT,
-    CENTER,
-    RIGHT,
-}
