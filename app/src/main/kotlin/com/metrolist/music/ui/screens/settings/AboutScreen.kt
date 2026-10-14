@@ -257,13 +257,13 @@ fun AboutScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 AboutLinkRow(
                     title = "7x Ecosystem",
-                    subtitle = "Explore the products and shared brand",
-                    onClick = { uriHandler.openUri("https://github.com/RahulExe69/7x") },
+                    subtitle = "Visit the 7x ecosystem website",
+                    onClick = { uriHandler.openUri("https://7xhub.vercel.app") },
                 )
                 AboutLinkRow(
-                    title = "7xTune on GitHub",
-                    subtitle = "Source code, updates and releases",
-                    onClick = { uriHandler.openUri("https://github.com/RahulExe69/7xTune") },
+                    title = "7xTune Website",
+                    subtitle = "Visit the 7xTune website",
+                    onClick = { uriHandler.openUri("https://7xtune.vercel.app/") },
                 )
                 AboutLinkRow(
                     title = "Creator profile",
