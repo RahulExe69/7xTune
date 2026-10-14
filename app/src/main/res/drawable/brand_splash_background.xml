@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Native VectorDrawable translation of products/7xtune/assets/adaptive-icon/static-background.svg.
+     Android's system splash API requires a solid-color background; this vector provides the
+     same scalable gradient artwork for the legacy launch window and the post-splash transition. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="360dp"
+    android:viewportWidth="1080"
+    android:viewportHeight="1080">
+
+    <path
+        android:fillColor="#121029"
+        android:pathData="M0,0h1080v1080h-1080z" />
+
+    <path android:pathData="M0,0h1080v1080h-1080z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="216"
+                android:centerY="129.6"
+                android:gradientRadius="842.4">
+                <item android:color="#574BCBFF" android:offset="0" />
+                <item android:color="#244BCBFF" android:offset="0.46" />
+                <item android:color="#004BCBFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M0,0h1080v1080h-1080z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="928.8"
+                android:centerY="842.4"
+                android:gradientRadius="907.2">
+                <item android:color="#6B7657FF" android:offset="0" />
+                <item android:color="#2E7657FF" android:offset="0.48" />
+                <item android:color="#007657FF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M0,0h1080v1080h-1080z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="86.4"
+                android:centerY="1015.2"
+                android:gradientRadius="702">
+                <item android:color="#30F34BD8" android:offset="0" />
+                <item android:color="#12F34BD8" android:offset="0.54" />
+                <item android:color="#00F34BD8" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M0,0h1080v1080h-1080z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="540"
+                android:centerY="518.4"
+                android:gradientRadius="648">
+                <item android:color="#147657FF" android:offset="0" />
+                <item android:color="#007657FF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full branded fallback splash for Android 8–11, composed from the SVG-derived
+     vector background and the product's transparent foreground PNG. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/brand_splash_background" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center">
+        <bitmap
+            android:src="@drawable/brand_splash_foreground"
+            android:gravity="fill" />
+    </item>
+</layer-list>

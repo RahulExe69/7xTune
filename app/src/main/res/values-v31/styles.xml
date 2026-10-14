@@ -3,21 +3,21 @@
     <!-- Widget Theme for Android 12+ with Dynamic Colors -->
     <style name="Theme.Widget.Metrolist" parent="@android:style/Theme.DeviceDefault.DayNight" />
 
-    <!-- Use the actual packaged launcher artwork for the Android 12+ splash.
-         Android applies its system icon mask, giving the square source a squircle presentation.
-         Keep the same NoActionBar, edge-to-edge base as values/styles.xml. -->
+    <!-- Android 12+ system splash backgrounds must be a single opaque color.
+         Use the extracted 7x foreground as the system splash icon and the SVG-derived
+         vector background as the activity window background during the transition. -->
     <style name="Theme.Metrolist" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowMinWidthMinor">100%</item>
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">#ffffff</item>
+        <item name="android:windowBackground">@drawable/brand_splash_background</item>
         <item name="android:enforceNavigationBarContrast" tools:ignore="NewApi">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_static</item>
-        <item name="android:windowSplashScreenBackground">#100B1A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/brand_splash_foreground</item>
+        <item name="android:windowSplashScreenBackground">#121029</item>
     </style>
 
     <style name="Theme.Metrolist.Transparent" parent="@android:style/Theme.Translucent.NoTitleBar">
