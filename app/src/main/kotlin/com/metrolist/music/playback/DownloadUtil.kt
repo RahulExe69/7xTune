@@ -66,8 +66,6 @@ import java.time.LocalDateTime
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import com.metrolist.music.extensions.isUserLoggedIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -499,43 +497,54 @@ constructor(
 
         val publicDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/7x/7xTune"
-        val legacyDirectory = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "7x/7xTune")
-        if (!publicDownloads && !legacyDirectory.exists() && !legacyDirectory.mkdirs() && !legacyDirectory.isDirectory) {
-            throw IOException("Could not create the app's download folder")
+        val legacyDirectory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?.let { File(it, "7x/7xTune") }
+        if (!publicDownloads) {
+            val directory = requireNotNull(legacyDirectory) { "App-specific downloads storage is unavailable" }
+            if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory) {
+                throw IOException("Could not create the app's download folder")
+            }
         }
 
         val displayName = if (publicDownloads) {
             uniquePublicAudioFileName("$safeBaseName.$extension", relativePath)
         } else {
-            uniqueLegacyAudioFileName("$safeBaseName.$extension", legacyDirectory)
+            uniqueLegacyAudioFileName(
+                "$safeBaseName.$extension",
+                requireNotNull(legacyDirectory) { "App-specific downloads storage is unavailable" },
+            )
         }
 
         var insertedUri: android.net.Uri? = null
         var legacyFile: File? = null
         val notificationId = (mediaMetadata.id.hashCode() and 0x7fffffff).coerceAtLeast(1)
         try {
-            val output = if (publicDownloads) {
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                insertedUri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IOException("MediaStore refused to create the output file")
-                context.contentResolver.openOutputStream(insertedUri!!, "w")
-                    ?: throw IOException("Could not open the output file")
-            } else {
-                legacyFile = File(legacyDirectory, displayName)
-                legacyFile!!.outputStream()
-            }
-
             streamHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     throw IOException("Audio stream request failed with HTTP ${response.code}")
                 }
                 val body = response.body ?: throw IOException("Audio stream returned an empty response")
                 val expectedLength = contentLength ?: body.contentLength().takeIf { it > 0L }
+
+                val output = if (publicDownloads) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                    insertedUri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: throw IOException("MediaStore refused to create the output file")
+                    context.contentResolver.openOutputStream(insertedUri!!, "w")
+                        ?: throw IOException("Could not open the output file")
+                } else {
+                    legacyFile = File(
+                        requireNotNull(legacyDirectory) { "App-specific downloads storage is unavailable" },
+                        displayName,
+                    )
+                    legacyFile!!.outputStream()
+                }
+
                 updateAudioFileNotification(notificationId, mediaMetadata.title, 0, expectedLength == null)
                 output.use { destination ->
                     body.byteStream().use { source ->
@@ -551,7 +560,12 @@ constructor(
                             if (now - lastNotificationAt >= 500L) {
                                 val progress = expectedLength?.takeIf { it > 0L }
                                     ?.let { ((totalBytes * 100L) / it).toInt().coerceIn(0, 99) }
-                                updateAudioFileNotification(notificationId, mediaMetadata.title, progress, expectedLength == null)
+                                updateAudioFileNotification(
+                                    notificationId,
+                                    mediaMetadata.title,
+                                    progress,
+                                    expectedLength == null,
+                                )
                                 lastNotificationAt = now
                             }
                         }
