@@ -638,6 +638,19 @@ fun YouTubeSongMenu(
         item { Spacer(modifier = Modifier.height(12.dp)) }
 
         item {
+            Material3MenuGroup(
+                items = listOf(
+                    AudioFileDownloadMenuItem(
+                        mediaMetadata = song.toMediaMetadata(),
+                        onDismiss = onDismiss,
+                    ),
+                ),
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+
+        item {
             // Check if this is a podcast episode (album ID doesn't start with MPREb_)
             val isPodcast = song.album?.let { !it.id.startsWith("MPREb_") } ?: false
 
