@@ -570,7 +570,7 @@ fun PlayerMenu(
 
                             else -> {
                                 Material3MenuItemData(
-                                    title = { Text(text = stringResource(R.string.action_download)) },
+                                    title = { Text(text = stringResource(R.string.action_save_offline)) },
                                     icon = {
                                         Icon(
                                             painter = painterResource(R.drawable.download),
