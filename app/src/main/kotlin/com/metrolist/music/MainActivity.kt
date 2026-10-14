@@ -976,6 +976,19 @@ class MainActivity : FragmentActivity() {
                                         actions = {
                                             IconButton(
                                                 onClick = {
+                                                    navController.navigate("recognition") {
+                                                        launchSingleTop = true
+                                                    }
+                                                },
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.sevenx_recognize),
+                                                    contentDescription = stringResource(R.string.recognize_music),
+                                                    tint = com.metrolist.music.ui.theme.SevenXTunePalette.ElectricBlue,
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
                                                     navController.navigate(Screens.Search.route) {
                                                         launchSingleTop = true
                                                     }
