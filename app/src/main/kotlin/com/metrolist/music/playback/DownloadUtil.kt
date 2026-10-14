@@ -100,6 +100,7 @@ constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val downloadPreparations = Semaphore(3)
+    private val audioFileExportPreparations = Semaphore(1)
 
     val downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
@@ -416,7 +417,7 @@ constructor(
             }
 
             try {
-                val savedToPublicDownloads = saveAudioFile(mediaMetadata)
+                val savedToPublicDownloads = audioFileExportPreparations.withPermit { saveAudioFile(mediaMetadata) }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         context,
@@ -569,6 +570,7 @@ constructor(
                                 lastNotificationAt = now
                             }
                         }
+                        if (totalBytes == 0L) throw IOException("Audio stream returned no data")
                         destination.flush()
                     }
                 }
