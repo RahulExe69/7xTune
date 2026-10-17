@@ -67,9 +67,15 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      # Keep APK validation independent from the currently stale unit-test sources.
-      # The full test task currently references removed APIs (QuickPicksLoader/buildSpeedDialItems)
-      # and old Song constructors, so it fails during test compilation before any tests run.
+      # Run maintained unit suites before APK assembly so test regressions fail early.
+      - name: Run unit tests
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:testFossDebugUnitTest \
+            :innertube:testDebugUnitTest \
+            --warning-mode summary
+
       - name: Build GMS debug APK
         shell: bash
         run: |
