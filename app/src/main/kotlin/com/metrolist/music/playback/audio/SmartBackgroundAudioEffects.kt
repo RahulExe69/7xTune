@@ -52,7 +52,7 @@ internal class SmartBackgroundAudioEffects {
             val enhancer = loudnessEnhancer ?: LoudnessEnhancer(audioSessionId).also {
                 loudnessEnhancer = it
             }
-            check(enhancer.setTargetGain(safeGainMb) == AudioEffect.SUCCESS)
+            enhancer.setTargetGain(safeGainMb)
             check(enhancer.setEnabled(true) == AudioEffect.SUCCESS)
             loudnessReady = true
         } catch (error: Exception) {
