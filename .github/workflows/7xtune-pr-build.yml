@@ -148,6 +148,15 @@ jobs:
             :app:assembleFossDebug \
             --warning-mode summary
 
+      - name: Upload FOSS debug APK for testing
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7xTune-foss-debug-${{ github.run_number }}-${{ github.sha }}
+          path: app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload debug APK for testing
         if: success()
         uses: actions/upload-artifact@v4

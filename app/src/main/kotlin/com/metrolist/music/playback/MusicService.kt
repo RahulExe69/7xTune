@@ -24,6 +24,9 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.metrolist.music.playback.audio.VolumeNormalizationAudioProcessor
 import com.metrolist.music.utils.safeDataStoreEdit
 import android.net.ConnectivityManager
@@ -197,6 +200,7 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.alarm.MusicAlarmScheduler
 import com.metrolist.music.playback.alarm.MusicAlarmStore
 import com.metrolist.music.playback.audio.SilenceDetectorAudioProcessor
+import com.metrolist.music.playback.audio.SmartBackgroundAudioEffects
 import com.metrolist.music.playback.queues.EmptyQueue
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.playback.queues.Queue
@@ -206,6 +210,8 @@ import com.metrolist.music.playback.queues.filterExplicit
 import com.metrolist.music.playback.queues.filterVideoSongs
 import com.metrolist.music.constants.LoudnessLevel
 import com.metrolist.music.constants.LoudnessLevelKey
+import com.metrolist.music.constants.SmartBackgroundAudioEnabledKey
+import com.metrolist.music.constants.SmartBackgroundAudioGainMbKey
 import com.metrolist.music.utils.CoilBitmapLoader
 import com.metrolist.music.utils.NetworkConnectivityObserver
 import com.metrolist.music.utils.ScrobbleManager
@@ -423,6 +429,33 @@ class MusicService :
 
     private var isAudioEffectSessionOpened = false
     private var openedAudioEffectSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+    private val smartBackgroundAudioEffects = SmartBackgroundAudioEffects()
+    private val appLifecycle = ProcessLifecycleOwner.get().lifecycle
+
+    @Volatile
+    private var appInForeground = true
+
+    @Volatile
+    private var smartBackgroundAudioEnabledCached = false
+
+    @Volatile
+    private var smartBackgroundAudioGainMbCached = SmartBackgroundAudioEffects.DEFAULT_GAIN_MB
+
+    private val appLifecycleObserver =
+        LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    appInForeground = true
+                    updateSmartBackgroundAudio()
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    appInForeground = false
+                    updateSmartBackgroundAudio()
+                }
+                else -> Unit
+            }
+        }
+
     private val playerNormalizationProcessors = HashMap<Player, VolumeNormalizationAudioProcessor>()
     private val playerEqualizerProcessors = HashMap<Player, CustomEqualizerAudioProcessor>()
 
@@ -694,6 +727,9 @@ class MusicService :
         playerInitialized.value = true
         Timber.tag(TAG).d("Player successfully initialized")
 
+        appInForeground = appLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        appLifecycle.addObserver(appLifecycleObserver)
+
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         setupAudioFocusRequest()
 
@@ -934,6 +970,22 @@ class MusicService :
             loudnessLevelCached = loudnessLevel
             setupAudioNormalization()
         }
+
+        dataStore.data
+            .map { prefs ->
+                (prefs[SmartBackgroundAudioEnabledKey] ?: false) to
+                    (prefs[SmartBackgroundAudioGainMbKey] ?: SmartBackgroundAudioEffects.DEFAULT_GAIN_MB)
+            }
+            .distinctUntilChanged()
+            .collect(scope) { (enabled, gainMb) ->
+                smartBackgroundAudioEnabledCached = enabled
+                smartBackgroundAudioGainMbCached =
+                    gainMb.coerceIn(
+                        SmartBackgroundAudioEffects.MIN_GAIN_MB,
+                        SmartBackgroundAudioEffects.MAX_GAIN_MB,
+                    )
+                updateSmartBackgroundAudio()
+            }
 
         combine(
             dataStore.data.map { it[AudioOffload] ?: false },
@@ -2404,6 +2456,25 @@ class MusicService :
         }
     }
 
+    private fun updateSmartBackgroundAudio() {
+        if (!isAudioEffectSessionOpened || openedAudioEffectSessionId <= 0 || !::player.isInitialized) {
+            smartBackgroundAudioEffects.release()
+            return
+        }
+
+        val shouldBoost =
+            smartBackgroundAudioEnabledCached &&
+                !appInForeground &&
+                player.isPlaying &&
+                castConnectionHandler?.isCasting?.value != true
+
+        smartBackgroundAudioEffects.update(
+            audioSessionId = openedAudioEffectSessionId,
+            shouldBoost = shouldBoost,
+            gainMb = smartBackgroundAudioGainMbCached,
+        )
+    }
+
     private fun openAudioEffectSession() {
         val audioSessionId = player.audioSessionId
         if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId <= 0) {
@@ -2428,6 +2499,7 @@ class MusicService :
                 putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC)
             },
         )
+        updateSmartBackgroundAudio()
     }
 
     private fun closeAudioEffectSession(sessionIdOverride: Int? = null, clearNormalizationCache: Boolean = true) {
@@ -2444,7 +2516,7 @@ class MusicService :
                     sessionIdToClose == openedAudioEffectSessionId
 
         if (isClosingCurrentSession) {
-
+            smartBackgroundAudioEffects.release()
             isAudioEffectSessionOpened = false
             openedAudioEffectSessionId = C.AUDIO_SESSION_ID_UNSET
         }
@@ -2774,6 +2846,7 @@ class MusicService :
         }
 
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
+            updateSmartBackgroundAudio()
             updateWidgetUI(player.isPlaying)
             if (player.isPlaying) {
                 discordIntentionalDisconnect = false
@@ -4293,7 +4366,9 @@ class MusicService :
         DiscordRpcManager.destroy()
         connectivityObserver.unregister()
         abandonAudioFocus()
+        appLifecycle.removeObserver(appLifecycleObserver)
         closeAudioEffectSession()
+        smartBackgroundAudioEffects.release()
         mediaLibrarySessionCallback.release()
         mediaSession?.release()
         crossfadeMessage?.cancel()

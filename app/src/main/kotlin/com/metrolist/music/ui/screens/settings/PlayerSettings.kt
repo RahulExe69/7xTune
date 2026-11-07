@@ -37,6 +37,8 @@ import com.metrolist.music.BuildConfig
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.AudioNormalizationKey
+import com.metrolist.music.constants.SmartBackgroundAudioEnabledKey
+import com.metrolist.music.constants.SmartBackgroundAudioGainMbKey
 import com.metrolist.music.constants.AudioOffload
 import com.metrolist.music.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.music.constants.AudioQuality
@@ -137,6 +139,15 @@ fun PlayerSettings(
     val (loudnessLevel, onLoudnessLevelChange) = rememberEnumPreference(
         LoudnessLevelKey,
         defaultValue = LoudnessLevel.BALANCED,
+    )
+
+    val (smartBackgroundAudioEnabled, onSmartBackgroundAudioEnabledChange) = rememberPreference(
+        SmartBackgroundAudioEnabledKey,
+        defaultValue = false,
+    )
+    val (smartBackgroundAudioGainMb, onSmartBackgroundAudioGainMbChange) = rememberPreference(
+        SmartBackgroundAudioGainMbKey,
+        defaultValue = 400,
     )
 
     val (audioOffload, onAudioOffloadChange) = rememberPreference(
@@ -486,6 +497,46 @@ fun PlayerSettings(
                             Text(getLoudnessLevelLabel(loudnessLevel))
                         },
                         onClick = { showLoudnessLevelDialog = true }
+                    ))
+                }
+                add(Material3SettingsItem(
+                    icon = painterResource(R.drawable.volume_up),
+                    title = { Text("Smart Background Audio · Experimental") },
+                    description = {
+                        Text("Enhances 7xTune's own music while another app is in the foreground. System volume is unchanged.")
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = smartBackgroundAudioEnabled,
+                            onCheckedChange = onSmartBackgroundAudioEnabledChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (smartBackgroundAudioEnabled) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onSmartBackgroundAudioEnabledChange(!smartBackgroundAudioEnabled) }
+                ))
+                if (smartBackgroundAudioEnabled) {
+                    add(Material3SettingsItem(
+                        icon = painterResource(R.drawable.graphic_eq),
+                        title = { Text("Background boost") },
+                        description = {
+                            Column {
+                                Text("Boost: ${smartBackgroundAudioGainMb / 100f} dB")
+                                Slider(
+                                    value = smartBackgroundAudioGainMb.toFloat(),
+                                    onValueChange = { onSmartBackgroundAudioGainMbChange(it.roundToInt()) },
+                                    valueRange = 200f..800f,
+                                    steps = 5,
+                                )
+                            }
+                        }
                     ))
                 }
                 add(Material3SettingsItem(
