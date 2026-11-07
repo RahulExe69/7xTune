@@ -501,9 +501,9 @@ fun PlayerSettings(
                 }
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.volume_up),
-                    title = { Text("Smart Background Audio · Experimental") },
+                    title = { Text(stringResource(R.string.smart_background_audio_title)) },
                     description = {
-                        Text("Enhances 7xTune's own music while another app is in the foreground. System volume is unchanged.")
+                        Text(stringResource(R.string.smart_background_audio_description))
                     },
                     trailingContent = {
                         Switch(
@@ -525,10 +525,10 @@ fun PlayerSettings(
                 if (smartBackgroundAudioEnabled) {
                     add(Material3SettingsItem(
                         icon = painterResource(R.drawable.graphic_eq),
-                        title = { Text("Background boost") },
+                        title = { Text(stringResource(R.string.smart_background_audio_boost_title)) },
                         description = {
                             Column {
-                                Text("Boost: ${smartBackgroundAudioGainMb / 100f} dB")
+                                Text(stringResource(R.string.smart_background_audio_boost_value, smartBackgroundAudioGainMb / 100f))
                                 Slider(
                                     value = smartBackgroundAudioGainMb.toFloat(),
                                     onValueChange = { onSmartBackgroundAudioGainMbChange(it.roundToInt()) },

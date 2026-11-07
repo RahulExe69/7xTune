@@ -1032,4 +1032,8 @@
     <string name="pulse_shake_to_skip_enabled">Shake to skip is on</string>
     <string name="pulse_shake_to_skip_disabled">Shake to skip is off</string>
     <string name="pulse_shake_sensor_unavailable">This device doesn’t expose a motion sensor.</string>
+    <string name="smart_background_audio_title">Smart Background Audio · Experimental</string>
+    <string name="smart_background_audio_description">Enhances 7xTune’s own music while another app is in the foreground. System volume is unchanged.</string>
+    <string name="smart_background_audio_boost_title">Background boost</string>
+    <string name="smart_background_audio_boost_value">Boost: %1$.1f dB</string>
 </resources>

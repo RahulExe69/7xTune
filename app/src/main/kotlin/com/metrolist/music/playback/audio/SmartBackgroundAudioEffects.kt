@@ -52,8 +52,8 @@ internal class SmartBackgroundAudioEffects {
             val enhancer = loudnessEnhancer ?: LoudnessEnhancer(audioSessionId).also {
                 loudnessEnhancer = it
             }
-            enhancer.setTargetGain(safeGainMb)
-            enhancer.setEnabled(true)
+            check(enhancer.setTargetGain(safeGainMb) == AudioEffect.SUCCESS)
+            check(enhancer.setEnabled(true) == AudioEffect.SUCCESS)
             loudnessReady = true
         } catch (error: Exception) {
             Timber.tag(TAG).w(error, "LoudnessEnhancer unavailable for audio session %d", audioSessionId)
@@ -66,7 +66,7 @@ internal class SmartBackgroundAudioEffects {
                 val limiter = dynamicsLimiter ?: createDynamicsLimiter(audioSessionId).also {
                     dynamicsLimiter = it
                 }
-                limiter.setEnabled(true)
+                check(limiter.setEnabled(true) == AudioEffect.SUCCESS)
                 limiterReady = true
             } catch (error: Exception) {
                 Timber.tag(TAG).w(error, "DynamicsProcessing limiter unavailable for audio session %d", audioSessionId)
