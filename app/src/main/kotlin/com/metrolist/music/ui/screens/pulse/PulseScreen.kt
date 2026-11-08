@@ -80,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.constants.FloatingLyricsEnabledKey
+import com.metrolist.music.constants.SmartBackgroundAudioGainMbKey
 import com.metrolist.music.constants.PulseShakeSensitivity
 import com.metrolist.music.constants.PulseShakeSensitivityKey
 import com.metrolist.music.R
@@ -102,6 +103,14 @@ fun PulseScreen() {
     val context = LocalContext.current
     val (floatingLyricsEnabled, onFloatingLyricsEnabledChange) =
         rememberPreference(FloatingLyricsEnabledKey, defaultValue = false)
+    val (pulseBoostGainMb, onPulseBoostGainMbChange) = rememberPreference(
+        SmartBackgroundAudioGainMbKey,
+        defaultValue = 600,
+    )
+    val pulseBoostEnabled = pulseBoostGainMb >= 1000
+    val onTogglePulseBoost: () -> Unit = {
+        onPulseBoostGainMbChange(if (pulseBoostEnabled) 600 else 1000)
+    }
     val (pulseShakeSensitivity, _) = rememberEnumPreference(
         PulseShakeSensitivityKey,
         defaultValue = PulseShakeSensitivity.NORMAL,
@@ -392,6 +401,8 @@ fun PulseScreen() {
                     },
                     onFloatingLyrics = onFloatingLyrics,
                     floatingLyricsEnabled = floatingLyricsEnabled,
+                    pulseBoostEnabled = pulseBoostEnabled,
+                    onTogglePulseBoost = onTogglePulseBoost,
                     shakeToSkipEnabled = shakeToSkipEnabled,
                     onToggleShakeToSkip = {
                         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -458,6 +469,8 @@ private fun PulsePage(
     onHoldPlaybackSpeed: (Boolean) -> Unit,
     onFloatingLyrics: () -> Unit,
     floatingLyricsEnabled: Boolean,
+    pulseBoostEnabled: Boolean,
+    onTogglePulseBoost: () -> Unit,
     shakeToSkipEnabled: Boolean,
     onToggleShakeToSkip: () -> Unit,
 ) {
@@ -710,6 +723,12 @@ private fun PulsePage(
                     ),
                 onClick = onFloatingLyrics,
                 selected = floatingLyricsEnabled,
+            )
+            PulseAction(
+                icon = R.drawable.volume_up,
+                contentDescription = stringResource(R.string.pulse_sound_boost),
+                onClick = onTogglePulseBoost,
+                selected = pulseBoostEnabled,
             )
             PulseAction(
                 icon = R.drawable.phone_shake,
