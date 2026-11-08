@@ -38,7 +38,6 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.AudioNormalizationKey
 import com.metrolist.music.constants.SmartBackgroundAudioEnabledKey
-import com.metrolist.music.constants.SmartBackgroundAudioGainMbKey
 import com.metrolist.music.constants.AudioOffload
 import com.metrolist.music.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.music.constants.AudioQuality
@@ -143,13 +142,8 @@ fun PlayerSettings(
 
     val (smartBackgroundAudioEnabled, onSmartBackgroundAudioEnabledChange) = rememberPreference(
         SmartBackgroundAudioEnabledKey,
-        defaultValue = false,
+        defaultValue = true,
     )
-    val (smartBackgroundAudioGainMb, onSmartBackgroundAudioGainMbChange) = rememberPreference(
-        SmartBackgroundAudioGainMbKey,
-        defaultValue = 400,
-    )
-
     val (audioOffload, onAudioOffloadChange) = rememberPreference(
         key = AudioOffload,
         defaultValue = false
@@ -471,74 +465,18 @@ fun PlayerSettings(
                 ))
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.volume_up),
-                    title = { Text(stringResource(R.string.audio_normalization)) },
-                    trailingContent = {
-                        Switch(
-                            checked = audioNormalization,
-                            onCheckedChange = onAudioNormalizationChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (audioNormalization) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        )
-                    },
-                    onClick = { onAudioNormalizationChange(!audioNormalization) }
-                ))
-                if (audioNormalization) {
-                    add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.volume_up),
-                        title = { Text(stringResource(R.string.loudness_level)) },
-                        description = {
-                            Text(getLoudnessLevelLabel(loudnessLevel))
-                        },
-                        onClick = { showLoudnessLevelDialog = true }
-                    ))
-                }
-                add(Material3SettingsItem(
-                    icon = painterResource(R.drawable.volume_up),
                     title = { Text(stringResource(R.string.smart_background_audio_title)) },
                     description = {
                         Text(stringResource(R.string.smart_background_audio_description))
                     },
                     trailingContent = {
-                        Switch(
-                            checked = smartBackgroundAudioEnabled,
-                            onCheckedChange = onSmartBackgroundAudioEnabledChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (smartBackgroundAudioEnabled) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
+                        Text(
+                            text = stringResource(R.string.smart_background_audio_default_active),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     },
-                    onClick = { onSmartBackgroundAudioEnabledChange(!smartBackgroundAudioEnabled) }
                 ))
-                if (smartBackgroundAudioEnabled) {
-                    add(Material3SettingsItem(
-                        icon = painterResource(R.drawable.graphic_eq),
-                        title = { Text(stringResource(R.string.smart_background_audio_boost_title)) },
-                        description = {
-                            Column {
-                                Text(stringResource(R.string.smart_background_audio_boost_value, smartBackgroundAudioGainMb / 100f))
-                                Slider(
-                                    value = smartBackgroundAudioGainMb.toFloat(),
-                                    onValueChange = { onSmartBackgroundAudioGainMbChange(it.roundToInt()) },
-                                    valueRange = 200f..800f,
-                                    steps = 5,
-                                )
-                            }
-                        }
-                    ))
-                }
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.graphic_eq),
                     title = { Text(stringResource(R.string.audio_offload)) },
