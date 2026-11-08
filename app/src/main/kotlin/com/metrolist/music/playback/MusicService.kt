@@ -973,7 +973,7 @@ class MusicService :
 
         dataStore.data
             .map { prefs ->
-                (prefs[SmartBackgroundAudioEnabledKey] ?: true) to
+                true to
                     (prefs[SmartBackgroundAudioGainMbKey] ?: SmartBackgroundAudioEffects.DEFAULT_GAIN_MB)
             }
             .distinctUntilChanged()
