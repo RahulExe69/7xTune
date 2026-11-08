@@ -1,5 +1,5 @@
 /*
- * Experimental background-only loudness processing for 7xTune.
+ * Experimental app-wide loudness processing for 7xTune.
  *
  * The effects attach to the app's existing ExoPlayer audio session. The player,
  * PCM processor chain, equalizer and media/system volume controls are untouched.
@@ -13,7 +13,7 @@ import androidx.annotation.RequiresApi
 import timber.log.Timber
 
 /**
- * Owns the platform effects used while 7xTune is playing in the background.
+ * Owns the platform effects used while 7xTune is playing.
  *
  * LoudnessEnhancer is the gain stage (millibels); DynamicsProcessing supplies
  * a conservative limiter on API 28+. Either effect may be unavailable on a
@@ -140,15 +140,15 @@ internal class SmartBackgroundAudioEffects {
     }
 
     companion object {
-        const val DEFAULT_GAIN_MB = 400
-        const val MIN_GAIN_MB = 200
-        const val MAX_GAIN_MB = 800
+        const val DEFAULT_GAIN_MB = 600
+        const val MIN_GAIN_MB = 600
+        const val MAX_GAIN_MB = 1000
 
         private const val INVALID_SESSION_ID = -1
         private const val TAG = "SmartBackgroundAudio"
         private const val LIMITER_ATTACK_MS = 5f
         private const val LIMITER_RELEASE_MS = 100f
         private const val LIMITER_RATIO = 20f
-        private const val LIMITER_THRESHOLD_DB = -2f
+        private const val LIMITER_THRESHOLD_DB = -1f
     }
 }
