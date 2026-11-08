@@ -973,7 +973,7 @@ class MusicService :
 
         dataStore.data
             .map { prefs ->
-                (prefs[SmartBackgroundAudioEnabledKey] ?: false) to
+                (prefs[SmartBackgroundAudioEnabledKey] ?: true) to
                     (prefs[SmartBackgroundAudioGainMbKey] ?: SmartBackgroundAudioEffects.DEFAULT_GAIN_MB)
             }
             .distinctUntilChanged()
@@ -2464,7 +2464,6 @@ class MusicService :
 
         val shouldBoost =
             smartBackgroundAudioEnabledCached &&
-                !appInForeground &&
                 player.isPlaying &&
                 castConnectionHandler?.isCasting?.value != true
 
