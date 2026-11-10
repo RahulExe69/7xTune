@@ -6,6 +6,14 @@
 package com.metrolist.music.ui.screens
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -70,6 +78,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -117,6 +126,8 @@ fun ListenTogetherScreen(
 
     var savedUsername by rememberPreference(ListenTogetherUsernameKey, "")
     var roomCodeInput by rememberSaveable { mutableStateOf("") }
+    val roomCodeFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     var usernameInput by rememberSaveable { mutableStateOf(savedUsername) }
     var isEditingUsername by rememberSaveable { mutableStateOf(savedUsername.isBlank()) }
 
@@ -130,6 +141,19 @@ fun ListenTogetherScreen(
 
     var selectedUserForMenu by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedUsername by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        if (result.contents != null) {
+            val scanned = result.contents.trim()
+            val code = Regex("(?i)(?:[?&]code=)?([A-Z0-9]{8})").find(scanned)?.groupValues?.get(1)
+            if (code != null) {
+                roomCodeInput = code.uppercase()
+                showJoinRoomDialog = true
+            } else {
+                Toast.makeText(context, "That QR code is not a valid Vibe Sync invite.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val waitingForApprovalText = stringResource(R.string.waiting_for_approval)
     val invalidRoomCodeText = stringResource(R.string.invalid_room_code)
@@ -502,15 +526,34 @@ fun ListenTogetherScreen(
                 }
             },
         ) {
-            OutlinedTextField(
-                value = roomCodeInput,
-                onValueChange = { roomCodeInput = it.take(8).uppercase() },
-                label = { Text(stringResource(R.string.room_code)) },
-                placeholder = { Text(stringResource(R.string.enter_room_code)) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = roomCodeInput,
+                    onValueChange = { roomCodeInput = it.filter(Char::isLetterOrDigit).take(8).uppercase() },
+                    label = { Text("Room code") },
+                    placeholder = { Text("Enter 8-character code") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().focusRequester(roomCodeFocusRequester),
+                )
+                Text("Or join instantly by scanning a friend's QR code.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(
+                    onClick = {
+                        val options = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan a Vibe Sync QR code").setBeepEnabled(false).setOrientationLocked(false)
+                        qrScanner.launch(options)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("Scan QR code")
+                }
+            }
+            LaunchedEffect(showJoinRoomDialog) {
+                if (showJoinRoomDialog) {
+                    roomCodeFocusRequester.requestFocus()
+                    keyboardController?.show()
+                }
+            }
         }
     }
 
