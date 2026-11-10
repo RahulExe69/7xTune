@@ -14,7 +14,7 @@
 - Do not revert unrelated Midnight Pulse / PR #73 changes.
 - Keep category selector directly below the Library toolbar and outside scrolling content.
 - Remove the Browse eyebrow and Shape your collection heading.
-- Use one shared icon tint and icon-container treatment for all six shortcut rows.
+- Use one shared icon tint (SevenXTunePalette.TextSecondary) and icon-container treatment for all six named shortcut rows; preserve Uploaded as an additional row when enabled, with the same treatment.
 - Preserve existing route names and playlist actions.
 - Default the Library content view to LIST for unset preferences; preserve saved preferences.
 - Do not redesign History or Stats destination screens.
@@ -66,4 +66,4 @@
 
 - [ ] **Step 1: Run the relevant unit test suite.** Run `./gradlew :app:testDebugUnitTest`; report any existing unrelated failures distinctly.
 - [ ] **Step 2: Run the debug build.** Run `./gradlew :app:assembleDebug`; expected: exit code 0 and a generated debug APK.
-- [ ] **Step 3: Review the diff against the spec.** Confirm categories are pinned at the top; no Browse/Shape your collection text remains in Library; six shortcuts are list rows; all six share the same icon color/tile treatment; History and Stats route correctly; existing playlist routes remain intact; and no unrelated files were changed.
+- [ ] **Step 3: Review the diff against the spec.** Confirm categories are pinned at the top; no Browse/Shape your collection text remains in Library; six named shortcuts are list rows; all visible shortcut rows including Uploaded share the same icon color/tile treatment; History and Stats route correctly; existing playlist routes remain intact; and no unrelated files were changed.
