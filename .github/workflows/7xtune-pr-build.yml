@@ -225,7 +225,7 @@ jobs:
               for item in sorted((entry for entry in archive.infolist() if not entry.is_dir()), key=lambda entry: entry.compress_size, reverse=True)[:20]:
                   report.append(f"| `{item.filename}` | {mib(item.compress_size)} | {mib(item.file_size)} |")
 
-          print("\\n".join(report))
+          print("\n".join(report))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\\n".join(report) + "\\n")
+              summary.write("\n".join(report) + "\n")
           PY
