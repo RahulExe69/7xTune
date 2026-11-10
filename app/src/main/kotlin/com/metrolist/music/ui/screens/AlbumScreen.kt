@@ -204,11 +204,11 @@ fun AlbumScreen(
                             Modifier
                                 .size(240.dp)
                                 .shadow(
-                                    elevation = 24.dp,
-                                    shape = RoundedCornerShape(3.dp),
-                                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                                    elevation = 14.dp,
+                                    shape = RoundedCornerShape(18.dp),
+                                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
                                 ),
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(18.dp),
                     ) {
                         AsyncImage(
                             model = albumWithSongs.album.thumbnailUrl?.resize(1080, 1080),
