@@ -48,6 +48,7 @@ import com.metrolist.music.constants.LibraryViewType
 import com.metrolist.music.constants.PlaylistViewTypeKey
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.ui.component.MidnightFilterChip
 
 @Composable
 fun LibraryScreen() {
@@ -164,53 +165,11 @@ private fun LibraryFilterBar(
         modifier = Modifier.fillMaxWidth(),
     ) {
         items(items, key = { it.first.name }) { (filter, titleRes) ->
-            val selected = currentValue == filter
-            val tabShape = RoundedCornerShape(50)
-
-            Box(
-                modifier =
-                    Modifier
-                        .clip(tabShape)
-                        .clickable { onValueUpdate(filter) }
-                        .then(
-                            if (selected) {
-                                Modifier.background(
-                                    brush = com.metrolist.music.ui.theme.SevenXTuneGradients.Brand,
-                                    shape = tabShape,
-                                )
-                            } else {
-                                Modifier.background(
-                                    color = SevenXTunePalette.Surface.copy(alpha = 0.58f),
-                                    shape = tabShape,
-                                )
-                            },
-                        )
-                        .then(
-                            if (selected) {
-                                Modifier.border(
-                                    1.dp,
-                                    Color.White.copy(alpha = 0.10f),
-                                    tabShape,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(titleRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color =
-                        if (selected) {
-                            Color.White
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
-            }
+            MidnightFilterChip(
+                label = stringResource(titleRes),
+                selected = currentValue == filter,
+                onClick = { onValueUpdate(filter) },
+            )
         }
     }
 }
