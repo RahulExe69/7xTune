@@ -6,25 +6,15 @@
 package com.metrolist.music.ui.screens.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -32,12 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.LocalNavController
 import com.metrolist.music.R
@@ -46,22 +31,27 @@ import com.metrolist.music.constants.ChipSortTypeKey
 import com.metrolist.music.constants.LibraryFilter
 import com.metrolist.music.constants.LibraryViewType
 import com.metrolist.music.constants.PlaylistViewTypeKey
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.component.MidnightFilterChip
+import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.utils.rememberEnumPreference
 
 @Composable
 fun LibraryScreen() {
     val navController = LocalNavController.current
     var filterType by rememberEnumPreference(ChipSortTypeKey, LibraryFilter.LIBRARY)
-    var libraryViewType by rememberEnumPreference(AlbumViewTypeKey, LibraryViewType.GRID)
+    var libraryViewType by rememberEnumPreference(AlbumViewTypeKey, LibraryViewType.LIST)
     var playlistViewType by rememberEnumPreference(PlaylistViewTypeKey, LibraryViewType.GRID)
 
-    val filterContent = @Composable {
-        LibraryQuickLinks(
-            onHistoryClick = { navController.navigate("history") },
-            onStatsClick = { navController.navigate("stats") },
-        )
+    // The category selector belongs to the Library screen chrome, not to a
+    // category's scrolling content. Keep it pinned below the screen toolbar.
+    val filterContent: @Composable () -> Unit = {}
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(SevenXTunePalette.Midnight),
+    ) {
         LibraryFilterBar(
             currentValue = filterType,
             onValueUpdate = { selected ->
@@ -73,14 +63,7 @@ fun LibraryScreen() {
                     }
             },
         )
-    }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(SevenXTunePalette.Midnight),
-    ) {
         Box(
             modifier =
                 Modifier
@@ -91,45 +74,45 @@ fun LibraryScreen() {
             // This prevents stale headers/items from being reused across category changes.
             key(filterType) {
                 when (filterType) {
-                LibraryFilter.LIBRARY ->
-                    LibraryMixScreen(
-                        navController = navController,
-                        filterContent = filterContent,
-                        viewType = libraryViewType,
-                        onViewTypeChange = { libraryViewType = it },
-                    )
+                    LibraryFilter.LIBRARY ->
+                        LibraryMixScreen(
+                            navController = navController,
+                            filterContent = filterContent,
+                            viewType = libraryViewType,
+                            onViewTypeChange = { libraryViewType = it },
+                        )
 
-                LibraryFilter.PLAYLISTS ->
-                    LibraryPlaylistsScreen(
-                        navController = navController,
-                        filterContent = filterContent,
-                        viewType = playlistViewType,
-                        onViewTypeChange = { playlistViewType = it },
-                    )
+                    LibraryFilter.PLAYLISTS ->
+                        LibraryPlaylistsScreen(
+                            navController = navController,
+                            filterContent = filterContent,
+                            viewType = playlistViewType,
+                            onViewTypeChange = { playlistViewType = it },
+                        )
 
-                LibraryFilter.SONGS ->
-                    LibrarySongsScreen(
-                        navController,
-                        { filterType = LibraryFilter.LIBRARY },
-                    )
+                    LibraryFilter.SONGS ->
+                        LibrarySongsScreen(
+                            navController,
+                            { filterType = LibraryFilter.LIBRARY },
+                        )
 
-                LibraryFilter.ALBUMS ->
-                    LibraryAlbumsScreen(
-                        navController,
-                        { filterType = LibraryFilter.LIBRARY },
-                    )
+                    LibraryFilter.ALBUMS ->
+                        LibraryAlbumsScreen(
+                            navController,
+                            { filterType = LibraryFilter.LIBRARY },
+                        )
 
-                LibraryFilter.ARTISTS ->
-                    LibraryArtistsScreen(
-                        navController,
-                        { filterType = LibraryFilter.LIBRARY },
-                    )
+                    LibraryFilter.ARTISTS ->
+                        LibraryArtistsScreen(
+                            navController,
+                            { filterType = LibraryFilter.LIBRARY },
+                        )
 
-                LibraryFilter.PODCASTS ->
-                    LibraryPodcastsScreen(
-                        navController,
-                        { filterType = LibraryFilter.LIBRARY },
-                    )
+                    LibraryFilter.PODCASTS ->
+                        LibraryPodcastsScreen(
+                            navController,
+                            { filterType = LibraryFilter.LIBRARY },
+                        )
                 }
             }
         }
@@ -171,63 +154,5 @@ private fun LibraryFilterBar(
                 onClick = { onValueUpdate(filter) },
             )
         }
-    }
-}
-
-@Composable
-private fun LibraryQuickLinks(
-    onHistoryClick: () -> Unit,
-    onStatsClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LibraryQuickLink(
-            iconRes = R.drawable.history,
-            labelRes = R.string.history,
-            onClick = onHistoryClick,
-        )
-        LibraryQuickLink(
-            iconRes = R.drawable.stats,
-            labelRes = R.string.stats,
-            onClick = onStatsClick,
-        )
-    }
-}
-
-@Composable
-private fun LibraryQuickLink(
-    iconRes: Int,
-    labelRes: Int,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(SevenXTunePalette.SurfaceRaised)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = SevenXTunePalette.TextSecondary,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = stringResource(labelRes),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = SevenXTunePalette.TextPrimary,
-        )
     }
 }
