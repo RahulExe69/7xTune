@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -69,13 +68,7 @@ fun LibrarySearchHeader(
                 .background(SevenXTunePalette.Surface.copy(alpha = 0.82f))
                 .border(
                     1.dp,
-                    Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        ),
-                    ),
+                    SevenXTunePalette.Hairline,
                     shape,
                 ),
     ) {
