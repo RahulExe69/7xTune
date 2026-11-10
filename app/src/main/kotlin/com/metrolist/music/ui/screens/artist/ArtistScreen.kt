@@ -375,7 +375,7 @@ fun ArtistScreen(
                                             ButtonDefaults.outlinedButtonColors(
                                                 containerColor =
                                                     if (isChannelSubscribed) {
-                                                        MaterialTheme.colorScheme.surface
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                                     } else {
                                                         Color.Transparent
                                                     },
@@ -386,7 +386,7 @@ fun ArtistScreen(
                                         Text(
                                             text = stringResource(if (isChannelSubscribed) R.string.subscribed else R.string.subscribe),
                                             fontSize = 14.sp,
-                                            color = if (!isChannelSubscribed) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                                            color = MaterialTheme.colorScheme.primary,
                                         )
                                     }
 
