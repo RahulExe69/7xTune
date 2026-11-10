@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -243,7 +244,7 @@ fun Queue(
                                 ),
                             ),
                 ) {
-                    val buttonSize = 42.dp
+                    val buttonSize = 48.dp
                     val iconSize = 24.dp
                     val queueShape =
                         RoundedCornerShape(
@@ -753,7 +754,7 @@ fun Queue(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .height(ListItemHeight + 12.dp)
+                        .heightIn(min = ListItemHeight + 12.dp)
                         .padding(horizontal = 16.dp),
             ) {
                 Column(
@@ -782,7 +783,7 @@ fun Queue(
                     IconButton(
                         onClick = { locked = !locked },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(
                                 if (!locked) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
