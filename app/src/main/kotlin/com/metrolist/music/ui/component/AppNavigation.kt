@@ -200,7 +200,7 @@ fun AppNavigationBar(
                     )
                     .border(
                         width = 1.dp,
-                        brush = com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
+                        color = com.metrolist.music.ui.theme.SevenXTunePalette.Hairline,
                         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                     )
                     .padding(horizontal = 6.dp, vertical = 4.dp),
