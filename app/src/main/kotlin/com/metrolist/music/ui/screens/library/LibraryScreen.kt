@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -143,12 +141,12 @@ private fun LibraryFilterBar(
 ) {
     val items =
         listOf(
-            LibraryFilter.LIBRARY to (R.string.filter_library to R.drawable.library_music),
-            LibraryFilter.PLAYLISTS to (R.string.filter_playlists to R.drawable.queue_music),
-            LibraryFilter.SONGS to (R.string.filter_songs to R.drawable.music_note),
-            LibraryFilter.ALBUMS to (R.string.filter_albums to R.drawable.album),
-            LibraryFilter.ARTISTS to (R.string.filter_artists to R.drawable.artist),
-            LibraryFilter.PODCASTS to (R.string.filter_podcasts to R.drawable.radio),
+            LibraryFilter.LIBRARY to R.string.filter_library,
+            LibraryFilter.PLAYLISTS to R.string.filter_playlists,
+            LibraryFilter.SONGS to R.string.filter_songs,
+            LibraryFilter.ALBUMS to R.string.filter_albums,
+            LibraryFilter.ARTISTS to R.string.filter_artists,
+            LibraryFilter.PODCASTS to R.string.filter_podcasts,
         )
     val selectedIndex = items.indexOfFirst { it.first == currentValue }.coerceAtLeast(0)
     val listState = rememberLazyListState()
@@ -164,8 +162,7 @@ private fun LibraryFilterBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        items(items, key = { it.first.name }) { (filter, resourcePair) ->
-            val (titleRes, _) = resourcePair
+        items(items, key = { it.first.name }) { (filter, titleRes) ->
             val selected = currentValue == filter
             val tabShape = RoundedCornerShape(50)
 
