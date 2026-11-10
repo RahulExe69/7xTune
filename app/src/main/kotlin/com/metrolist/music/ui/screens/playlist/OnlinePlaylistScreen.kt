@@ -511,11 +511,12 @@ private fun OnlinePlaylistHeader(
                 Modifier
                     .size(240.dp)
                     .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(18.dp),
-                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                    ),
-            shape = RoundedCornerShape(18.dp),
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(28.dp),
+                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    )
+                    .border(1.dp, com.metrolist.music.ui.theme.SevenXTunePalette.Hairline, RoundedCornerShape(28.dp)),
+            shape = RoundedCornerShape(28.dp),
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(playlist.thumbnail?.resize(1080, 1080)).build(),
