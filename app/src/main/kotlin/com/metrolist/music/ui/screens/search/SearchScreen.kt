@@ -74,6 +74,7 @@ import com.metrolist.music.db.entities.SearchHistory
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.HideOnScrollFAB
 import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.ui.component.MidnightFilterChip
 import com.metrolist.music.utils.SearchRoutes
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -271,54 +272,40 @@ fun SearchScreen(
                         }
                     }
 
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(15.dp))
-                                .background(
-                                    if (searchSource == SearchSource.ONLINE) {
-                                        SevenXTunePalette.Violet.copy(alpha = 0.14f)
-                                    } else {
-                                        SevenXTunePalette.ElectricBlue.copy(alpha = 0.10f)
-                                    },
-                                )
-                                .border(
-                                    1.dp,
-                                    SevenXTunePalette.Hairline,
-                                    RoundedCornerShape(15.dp),
-                                )
-                                .clickable(role = Role.Button) {
-                                    searchSource =
-                                        if (searchSource == SearchSource.ONLINE) {
-                                            SearchSource.LOCAL
-                                        } else {
-                                            SearchSource.ONLINE
-                                        }
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    when (searchSource) {
-                                        SearchSource.LOCAL -> R.drawable.library_music
-                                        SearchSource.ONLINE -> R.drawable.language
-                                    },
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (searchSource == SearchSource.ONLINE) {
-                                        R.string.search_library
-                                    } else {
-                                        R.string.search_7xtune
-                                    },
-                                ),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
+
                 }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, start = 4.dp, end = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MidnightFilterChip(
+                    label = stringResource(R.string.search_7xtune),
+                    selected = searchSource == SearchSource.ONLINE,
+                    onClick = { searchSource = SearchSource.ONLINE },
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.language),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+                MidnightFilterChip(
+                    label = stringResource(R.string.search_library),
+                    selected = searchSource == SearchSource.LOCAL,
+                    onClick = { searchSource = SearchSource.LOCAL },
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.library_music),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
             }
         },
         containerColor = if (pureBlack) Color.Black else SevenXTunePalette.Midnight,
