@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.LocalNavController
@@ -171,11 +172,17 @@ private fun LibraryFilterBar(
                     Modifier
                         .clip(tabShape)
                         .clickable { onValueUpdate(filter) }
-                        .background(
+                        .then(
                             if (selected) {
-                                com.metrolist.music.ui.theme.SevenXTuneGradients.Brand
+                                Modifier.background(
+                                    brush = com.metrolist.music.ui.theme.SevenXTuneGradients.Brand,
+                                    shape = tabShape,
+                                )
                             } else {
-                                SevenXTunePalette.Surface.copy(alpha = 0.58f)
+                                Modifier.background(
+                                    color = SevenXTunePalette.Surface.copy(alpha = 0.58f),
+                                    shape = tabShape,
+                                )
                             },
                         )
                         .then(
@@ -217,31 +224,51 @@ private fun LibraryQuickLinks(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 2.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
+        LibraryQuickLink(
+            iconRes = R.drawable.history,
+            labelRes = R.string.history,
             onClick = onHistoryClick,
-            modifier = Modifier.size(38.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.history),
-                contentDescription = stringResource(R.string.history),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        IconButton(
+        )
+        LibraryQuickLink(
+            iconRes = R.drawable.stats,
+            labelRes = R.string.stats,
             onClick = onStatsClick,
-            modifier = Modifier.size(38.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.stats),
-                contentDescription = stringResource(R.string.stats),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        )
+    }
+}
+
+@Composable
+private fun LibraryQuickLink(
+    iconRes: Int,
+    labelRes: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(SevenXTunePalette.SurfaceRaised)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = SevenXTunePalette.TextSecondary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            color = SevenXTunePalette.TextPrimary,
+        )
     }
 }
