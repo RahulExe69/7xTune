@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +35,7 @@ fun EmptyPlaceholder(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier =
             modifier
                 .fillMaxSize()
@@ -53,14 +54,7 @@ fun EmptyPlaceholder(
                     )
                     .border(
                         1.dp,
-                        Brush.sweepGradient(
-                            listOf(
-                                SevenXTunePalette.Violet.copy(alpha = 0.46f),
-                                SevenXTunePalette.ElectricBlue.copy(alpha = 0.28f),
-                                SevenXTunePalette.PulsePink.copy(alpha = 0.30f),
-                                SevenXTunePalette.Violet.copy(alpha = 0.46f),
-                            ),
-                        ),
+                        SevenXTunePalette.Hairline,
                         RoundedCornerShape(26.dp),
                     )
                     .padding(18.dp),
