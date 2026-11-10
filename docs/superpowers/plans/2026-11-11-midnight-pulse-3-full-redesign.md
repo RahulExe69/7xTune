@@ -161,20 +161,20 @@
 - Branch: `ui/library-category-tabs`
 - Design spec: `docs/superpowers/specs/2026-11-11-midnight-pulse-3-full-redesign.md`
 - Starting PR head: `35794419381e27b194b309a946e1830d360fd99c`
-- Existing CI run #123 / ID `42883011685`: failed in `:app:testFossDebugUnitTest`; `UpdaterTest.parsesKmpReleaseArtifact` fails at line 70 because the fixture uses `Metrolist.apk`, which is not in `KMP_APK_NAMES`. Both APK builds were skipped. The launcher-icon script also printed shell diagnostics that require separate confirmation.
+- Baseline CI run #123 / ID `42883011685` exposed a stale `UpdaterTest.parsesKmpReleaseArtifact` fixture and shell quoting diagnostics in launcher-icon verification. Both were fixed without changing production update parsing. Corrected run #150 / ID `42887236115` passed launcher verification, both unit-test suites, GMS and FOSS debug APK assembly, and artifact upload. That pass was on an earlier revision; the latest full-redesign commits still require their own fresh verification.
 - Local Gradle/Android SDK workspace is not available in this execution environment; GitHub Actions is the build/test source of truth.
-- Physical-device checks remain mandatory before declaring the visual redesign fully QA-complete.\n- Task 0 edits: updater fixture commit `8346c06ab9b76015db5f63be9f019569ee8cb62a`; launcher summary shell fix commit `b128afa9903884626ad67ba5f0adf8211e25fba4`. CI has not yet been rerun against these commits.
+- Physical-device checks remain mandatory before declaring the visual redesign fully QA-complete.\n- Latest code changes include queue/lyrics presentation, local playlist hero, podcast artwork rows, Stats/Settings app bars, Pulse action states, pure-black grouped surfaces, 48dp queue controls, dynamic queue header height, and Artist subscription accent. Any in-progress run that predates these commits is not valid evidence for the latest head.
 
 ### Progress
 - [x] Design specification written and committed.
-- [ ] Task 0 — CI baseline (stale fixture updated; launcher summary quoting fixed; fresh Actions verification pending).
-- [ ] Task 1 — shared design system.
-- [ ] Task 2 — app shell.
-- [ ] Task 3 — Home, Library and Search.
-- [ ] Task 4 — Now Playing.
-- [ ] Task 5 — media details.
-- [ ] Task 6 — Settings and utility screens.
-- [ ] Task 7 — final review and verification.
+- [x] Task 0 — CI baseline fixes (verified green by Actions run #150 on the corrected baseline).
+- [x] Task 1 — shared design system and reusable Listening Canvas primitives.
+- [x] Task 2 — app shell and persistent navigation/mini-player visual pass.
+- [x] Task 3 — Home, Library and Search.
+- [x] Task 4 — Now Playing, Queue and Lyrics.
+- [x] Task 5 — Album, Artist, online/local Playlist and podcast artwork surfaces.
+- [x] Task 6 — Settings, Stats and Pulse.
+- [ ] Task 7 — final source review complete; fresh CI for the latest head and physical-device QA outstanding.
 
 ### Decisions and deviations
 - Keep the current branch and PR instead of creating a competing overlapping UI PR.
@@ -182,3 +182,15 @@
 - Keep current app routes and all business/playback behaviour out of scope.
 - The CI updater test is a fixture correction only; production update parsing remains unchanged.
 - Reviewer dispatch is unavailable in this connector-only workspace unless a dedicated review/subagent tool is exposed; final review may therefore be implementer self-review and must be labelled accurately.
+
+
+### Latest execution update (2026-11-11)
+- Reworked Queue header/footer and collapsed Queue/Lyrics controls with accent states and clearer count/duration hierarchy; queue selection, reorder, dismiss/undo, shuffle/repeat callbacks remain in place.
+- Added a focused Lyrics surface without modifying lyric retrieval or next-track prefetch.
+- Recomposed local Playlist header with compact artwork, metadata, author and description; thumbnail editing/removal/upload actions remain unchanged.
+- Aligned podcast saved-artwork cards, Stats/Settings top bars, Pulse action affordances and Artist subscription accent with the current theme.
+- Added a 48dp queue touch-target pass and changed the queue header to a minimum height so it can grow with larger text.
+- Fixed grouped surface use of `colorScheme.surface` so pure-black mode remains black.
+- PR metadata updated to “Midnight Pulse 3.0”; PR #73 remains draft and unmerged.
+- Latest known source head before this plan update: `7969b2b7356b5d8fc023514ac56318c2c6a94a11`. A fresh Actions run for that final revision is still required; previous run #157 / ID `42895728377` was cancelled by subsequent pushes.
+- No physical Android device/renderer was available for screenshot-based QA. Verify narrow widths, large font scale, light/dark/pure-black themes, player gestures, queue edit/undo, lyrics, cast and Listen Together guest mode before marking all acceptance criteria complete.
