@@ -486,7 +486,7 @@ fun LibraryMixScreen(
                     if (showDownloadedPlaylist) {
                         item(key = "downloadedPlaylist") {
                             PulseLibraryShortcutRow(
-                                iconRes = R.drawable.download,
+                                iconRes = R.drawable.offline,
                                 label = stringResource(R.string.offline),
                                 onClick = { navController.navigate("auto_playlist/downloaded") },
                                 modifier = Modifier.animateItem(),
@@ -796,7 +796,7 @@ fun LibraryMixScreen(
                     if (showDownloadedPlaylist) {
                         item(key = "downloadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
                             PulseLibraryShortcutRow(
-                                iconRes = R.drawable.download,
+                                iconRes = R.drawable.offline,
                                 label = stringResource(R.string.offline),
                                 onClick = { navController.navigate("auto_playlist/downloaded") },
                                 modifier = Modifier.animateItem(),
