@@ -49,7 +49,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
 
       - name: Verify approved launcher icon
         shell: bash
@@ -68,14 +67,14 @@ jobs:
         run: |
           mkdir -p "$HOME/.android"
           if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
-            keytool -genkeypair -v \\
-              -keystore "$HOME/.android/debug.keystore" \\
-              -storepass android \\
-              -alias androiddebugkey \\
-              -keypass android \\
-              -keyalg RSA \\
-              -keysize 2048 \\
-              -validity 10000 \\
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
@@ -84,8 +83,8 @@ jobs:
       - name: Build GMS debug APK
         shell: bash
         run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \\
-            :app:assembleGmsDebug \\
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleGmsDebug \
             --warning-mode summary
 
       - name: Upload debug APK for testing
@@ -113,7 +112,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
 
       - uses: gradle/actions/setup-gradle@v6
         with:
@@ -123,9 +121,9 @@ jobs:
       - name: Run GMS and InnerTube unit tests
         shell: bash
         run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \\
-            :app:testGmsDebugUnitTest \\
-            :innertube:testDebugUnitTest \\
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:testGmsDebugUnitTest \
+            :innertube:testDebugUnitTest \
             --warning-mode summary
 
   # Only run the expensive R8/minified-release size probe when explicitly requested,
@@ -156,14 +154,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p app/keystore
-          keytool -genkeypair -v \\
-            -keystore app/keystore/release.keystore \\
-            -storepass sizeprobe \\
-            -alias sizeprobe \\
-            -keypass sizeprobe \\
-            -keyalg RSA \\
-            -keysize 2048 \\
-            -validity 10000 \\
+          keytool -genkeypair -v \
+            -keystore app/keystore/release.keystore \
+            -storepass sizeprobe \
+            -alias sizeprobe \
+            -keypass sizeprobe \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
             -dname "CN=7xTune Size Probe,O=CI,C=US"
 
       - name: Build minified GMS release for size analysis
@@ -173,8 +171,8 @@ jobs:
           KEY_PASSWORD: sizeprobe
         shell: bash
         run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \\
-            :app:assembleGmsRelease \\
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleGmsRelease \
             --warning-mode summary
 
       - name: Report minified release APK size
