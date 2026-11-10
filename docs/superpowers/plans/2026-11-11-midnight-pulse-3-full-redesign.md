@@ -163,11 +163,11 @@
 - Starting PR head: `35794419381e27b194b309a946e1830d360fd99c`
 - Existing CI run #123 / ID `42883011685`: failed in `:app:testFossDebugUnitTest`; `UpdaterTest.parsesKmpReleaseArtifact` fails at line 70 because the fixture uses `Metrolist.apk`, which is not in `KMP_APK_NAMES`. Both APK builds were skipped. The launcher-icon script also printed shell diagnostics that require separate confirmation.
 - Local Gradle/Android SDK workspace is not available in this execution environment; GitHub Actions is the build/test source of truth.
-- Physical-device checks remain mandatory before declaring the visual redesign fully QA-complete.
+- Physical-device checks remain mandatory before declaring the visual redesign fully QA-complete.\n- Task 0 edits: updater fixture commit `8346c06ab9b76015db5f63be9f019569ee8cb62a`; launcher summary shell fix commit `b128afa9903884626ad67ba5f0adf8211e25fba4`. CI has not yet been rerun against these commits.
 
 ### Progress
 - [x] Design specification written and committed.
-- [ ] Task 0 — CI baseline.
+- [ ] Task 0 — CI baseline (stale fixture updated; launcher summary quoting fixed; fresh Actions verification pending).
 - [ ] Task 1 — shared design system.
 - [ ] Task 2 — app shell.
 - [ ] Task 3 — Home, Library and Search.
