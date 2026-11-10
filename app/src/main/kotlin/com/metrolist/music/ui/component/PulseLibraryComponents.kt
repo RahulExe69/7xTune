@@ -89,7 +89,7 @@ fun PulseLibraryShortcutRow(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = SevenXTunePalette.Violet,
+                tint = SevenXTunePalette.TextSecondary,
                 modifier = Modifier.size(26.dp),
             )
         }
