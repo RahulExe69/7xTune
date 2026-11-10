@@ -357,8 +357,8 @@ fun ArtistScreen(
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    fontSize = 32.sp,
-                                    modifier = Modifier.padding(bottom = 16.dp),
+                                    fontSize = 30.sp,
+                                    modifier = Modifier.padding(bottom = 12.dp),
                                 )
 
                                 // Buttons Row
@@ -381,7 +381,7 @@ fun ArtistScreen(
                                                     },
                                             ),
                                         shape = RoundedCornerShape(50),
-                                        modifier = Modifier.height(40.dp),
+                                        modifier = Modifier.height(48.dp),
                                     ) {
                                         Text(
                                             text = stringResource(if (isChannelSubscribed) R.string.subscribed else R.string.subscribe),
@@ -404,7 +404,7 @@ fun ArtistScreen(
                                                         playerConnection.playQueue(YouTubeQueue(radioEndpoint))
                                                     },
                                                     shape = RoundedCornerShape(50),
-                                                    modifier = Modifier.height(40.dp),
+                                                    modifier = Modifier.height(48.dp),
                                                 ) {
                                                     Icon(
                                                         painter = painterResource(R.drawable.radio),
