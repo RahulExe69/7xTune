@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -203,13 +202,7 @@ fun SearchScreen(
                             .background(SevenXTunePalette.Surface.copy(alpha = 0.92f))
                             .border(
                                 1.dp,
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                    ),
-                                ),
+                                SevenXTunePalette.Hairline,
                                 RoundedCornerShape(22.dp),
                             )
                             .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -280,19 +273,19 @@ fun SearchScreen(
                     Box(
                         modifier =
                             Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(13.dp))
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(15.dp))
                                 .background(
                                     if (searchSource == SearchSource.ONLINE) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                        SevenXTunePalette.Violet.copy(alpha = 0.14f)
                                     } else {
-                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
+                                        SevenXTunePalette.ElectricBlue.copy(alpha = 0.10f)
                                     },
                                 )
                                 .border(
                                     1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                    RoundedCornerShape(13.dp),
+                                    SevenXTunePalette.Hairline,
+                                    RoundedCornerShape(15.dp),
                                 )
                                 .clickable {
                                     searchSource =
