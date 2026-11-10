@@ -728,6 +728,7 @@ fun Queue(
             }
         }
 
+        val queueHeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
         Column(
             modifier =
                 Modifier
@@ -735,70 +736,81 @@ fun Queue(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                     ) { }
-                    .background(
-                        if (pureBlack) {
-                            Color.Black
-                        } else {
-                            MaterialTheme.colorScheme
-                                .secondaryContainer
-                                .copy(alpha = 0.90f)
-                        },
-                    ).windowInsetsPadding(
+                    .clip(queueHeaderShape)
+                    .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        shape = queueHeaderShape,
+                    )
+                    .windowInsetsPadding(
                         WindowInsets.systemBars
                             .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                     ),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .height(ListItemHeight)
-                        .padding(horizontal = 12.dp),
+                        .height(ListItemHeight + 12.dp)
+                        .padding(horizontal = 16.dp),
             ) {
-                Text(
-                    text = queueTitle.orEmpty(),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Column(
                     modifier = Modifier.weight(1f),
-                )
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = queueTitle.orEmpty(),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = pluralStringResource(R.plurals.n_song, queueWindows.size, queueWindows.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
 
                 AnimatedVisibility(
                     visible = !inSelectMode,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    Row {
-                        IconButton(
-                            onClick = { locked = !locked },
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
-                                contentDescription = null,
-                            )
-                        }
+                    IconButton(
+                        onClick = { locked = !locked },
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (!locked) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            ),
+                    ) {
+                        Icon(
+                            painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
+                            contentDescription = null,
+                            tint = if (!locked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                     horizontalAlignment = Alignment.End,
                 ) {
                     Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.n_song,
-                                queueWindows.size,
-                                queueWindows.size,
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-
-                    Text(
                         text = makeTimeString(queueLength * 1000L),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = stringResource(R.string.queue),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -820,22 +832,20 @@ fun Queue(
                     }
                 val count = selection.size
                 Row(
-                    modifier =
-                        Modifier
-                            .height(48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(
-                        onClick = onExitSelectionMode,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.close),
-                            contentDescription = null,
-                        )
+                    IconButton(onClick = onExitSelectionMode) {
+                        Icon(painter = painterResource(R.drawable.close), contentDescription = null)
                     }
                     Text(
                         text = pluralStringResource(R.plurals.n_selected, count, count),
                         modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     Checkbox(
                         checked = count == mutableQueueWindows.size && count > 0,
@@ -844,9 +854,7 @@ fun Queue(
                                 selection.clear()
                             } else {
                                 selection.clear()
-                                mutableQueueWindows.forEach {
-                                    selection.add(it.mediaItem.mediaId)
-                                }
+                                mutableQueueWindows.forEach { selection.add(it.mediaItem.mediaId) }
                             }
                         },
                     )
@@ -871,41 +879,46 @@ fun Queue(
                     }
                 }
             }
-            if (pureBlack) {
-                HorizontalDivider()
-            }
         }
 
         val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
 
+        val queueFooterShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         Box(
             modifier =
                 Modifier
-                    .background(
-                        if (pureBlack) {
-                            Color.Black
-                        } else {
-                            MaterialTheme.colorScheme
-                                .secondaryContainer
-                                .copy(alpha = 0.90f)
-                        },
-                    ).fillMaxWidth()
+                    .clip(queueFooterShape)
+                    .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        queueFooterShape,
+                    )
+                    .fillMaxWidth()
                     .height(
                         ListItemHeight +
                             WindowInsets.systemBars
                                 .asPaddingValues()
                                 .calculateBottomPadding(),
-                    ).align(Alignment.BottomCenter)
-                    .clickable {
-                        state.collapseSoft()
-                    }.windowInsetsPadding(
+                    )
+                    .align(Alignment.BottomCenter)
+                    .clickable { state.collapseSoft() }
+                    .windowInsetsPadding(
                         WindowInsets.systemBars
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                    ).padding(12.dp),
+                    )
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             IconButton(
                 enabled = !isListenTogetherGuest,
-                modifier = Modifier.align(Alignment.CenterStart),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (shuffleModeEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    ),
                 onClick = {
                     coroutineScope
                         .launch {
@@ -918,39 +931,50 @@ fun Queue(
                         }
                 },
             ) {
-                val baseAlpha = if (shuffleModeEnabled) 1f else 0.5f
-                val finalAlpha = if (!isListenTogetherGuest) baseAlpha else 0.3f
                 Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = null,
-                    modifier = Modifier.alpha(finalAlpha),
+                    tint = if (shuffleModeEnabled && !isListenTogetherGuest) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isListenTogetherGuest) 0.35f else 0.72f)
+                    },
                 )
             }
 
             Icon(
                 painter = painterResource(R.drawable.expand_more),
                 contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center),
             )
 
             IconButton(
                 enabled = !isListenTogetherGuest,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (repeatMode != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    ),
                 onClick = playerConnection.player::toggleRepeatMode,
             ) {
-                val baseAlpha = if (repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f
-                val finalAlpha = if (!isListenTogetherGuest) baseAlpha else 0.3f
                 Icon(
-                    painter =
-                        painterResource(
-                            when (repeatMode) {
-                                Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                else -> throw IllegalStateException()
-                            },
-                        ),
+                    painter = painterResource(
+                        when (repeatMode) {
+                            Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                            else -> throw IllegalStateException()
+                        },
+                    ),
                     contentDescription = null,
-                    modifier = Modifier.alpha(finalAlpha),
+                    tint = if (repeatMode != Player.REPEAT_MODE_OFF && !isListenTogetherGuest) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isListenTogetherGuest) 0.35f else 0.72f)
+                    },
                 )
             }
         }
@@ -988,23 +1012,21 @@ private fun PlayerQueueButton(
     val buttonModifier =
         Modifier
             .clip(shape)
+            .background(
+                if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                shape,
+            )
+            .border(
+                width = 1.dp,
+                color = if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f),
+                shape = shape,
+            )
             .clickable(enabled = enabled, onClick = onClick)
 
     val alphaFactor = if (enabled) 1f else 0.35f
-
-    val appliedModifier =
-        if (isActive) {
-            modifier.then(buttonModifier.background(textButtonColor)).alpha(alphaFactor)
-        } else {
-            modifier
-                .then(
-                    buttonModifier.border(
-                        width = 1.dp,
-                        color = textButtonColor.copy(alpha = 0.3f),
-                        shape = shape,
-                    ),
-                ).alpha(alphaFactor)
-        }
+    val appliedModifier = modifier.then(buttonModifier).alpha(alphaFactor)
 
     Box(
         modifier = appliedModifier,
@@ -1041,9 +1063,13 @@ private fun PlayerQueueButton(
             val finalTint = if (enabled) baseTint else baseTint.copy(alpha = 0.5f)
             Icon(
                 painter = painterResource(id = icon),
-                contentDescription = null,
+                contentDescription = text ?: when (icon) {
+                    R.drawable.queue_music -> stringResource(R.string.queue)
+                    R.drawable.lyrics -> stringResource(R.string.lyrics)
+                    else -> null
+                },
                 modifier = Modifier.size(iconSize),
-                tint = finalTint,
+                tint = if (isActive) MaterialTheme.colorScheme.primary else finalTint,
             )
         }
     }
