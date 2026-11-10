@@ -32,10 +32,10 @@ icon_sha="$(sha256sum "$source_icon" | cut -d ' ' -f 1)"
 echo "Verified all launcher bitmaps match the approved source: $icon_sha"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
-    echo "### Launcher icon verification"
-    echo "- Source: `$source_icon`"
-    echo "- Main, round, and static launcher bitmap resources are byte-identical to the approved artwork."
-    echo "- SHA-256: `$icon_sha`"
-    echo "- Source commit: `$GITHUB_SHA`"
+    printf '%s\n' "### Launcher icon verification"
+    printf '%s\n' "- Source: $source_icon"
+    printf '%s\n' "- Main, round, and static launcher bitmap resources are byte-identical to the approved artwork."
+    printf '%s\n' "- SHA-256: $icon_sha"
+    printf '%s\n' "- Source commit: $GITHUB_SHA"
   } >> "$GITHUB_STEP_SUMMARY"
 fi

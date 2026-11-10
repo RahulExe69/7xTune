@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,37 +61,18 @@ fun PulseHomeHeader(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            SevenXTunePalette.SurfaceBright.copy(alpha = 0.96f),
-                            SevenXTunePalette.Surface.copy(alpha = 0.94f),
-                            SevenXTunePalette.MidnightSoft.copy(alpha = 0.98f),
-                        ),
-                    ),
-                )
-                .border(
-                    width = 1.dp,
-                    brush =
-                        com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
-                    shape = RoundedCornerShape(30.dp),
-                )
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier =
                     Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            com.metrolist.music.ui.theme.SevenXTuneGradients.Brand,
-                        ),
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(com.metrolist.music.ui.theme.SevenXTuneGradients.Brand),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -104,7 +86,7 @@ fun PulseHomeHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.sevenx_home_brand),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = SevenXTunePalette.TextPrimary,
                 )
@@ -112,7 +94,7 @@ fun PulseHomeHeader(
                     text = stringResource(R.string.sevenx_home_brand_kicker),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = SevenXTunePalette.TextSecondary,
+                    color = SevenXTunePalette.TextMuted,
                 )
             }
 
@@ -120,14 +102,8 @@ fun PulseHomeHeader(
                 modifier =
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(
-                            if (isPlaying) {
-                                SevenXTunePalette.Violet.copy(alpha = 0.18f)
-                            } else {
-                                SevenXTunePalette.ElectricBlue.copy(alpha = 0.12f)
-                            },
-                        )
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .background(SevenXTunePalette.SurfaceRaised)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
@@ -136,48 +112,43 @@ fun PulseHomeHeader(
                         Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (isPlaying) {
-                                    SevenXTunePalette.PulsePink
-                                } else {
-                                    SevenXTunePalette.ElectricBlue
-                                },
-                            ),
+                            .background(if (isPlaying) SevenXTunePalette.Violet else SevenXTunePalette.ElectricBlue),
                 )
                 Text(
                     text =
                         stringResource(
-                            if (isPlaying) {
-                                R.string.sevenx_home_status_playing
-                            } else {
-                                R.string.sevenx_home_status_ready
-                            },
+                            if (isPlaying) R.string.sevenx_home_status_playing
+                            else R.string.sevenx_home_status_ready,
                         ),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = SevenXTunePalette.TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SevenXTunePalette.TextSecondary,
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text =
                 safeAccountName?.let {
                     stringResource(R.string.sevenx_home_greeting, it)
                 } ?: stringResource(R.string.sevenx_home_guest_greeting),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = SevenXTunePalette.TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = stringResource(R.string.sevenx_home_tagline),
             style = MaterialTheme.typography.bodyMedium,
             color = SevenXTunePalette.TextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -190,56 +161,14 @@ fun PulseSectionHeader(
     onActionClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(SevenXTunePalette.Violet),
-        )
-        Spacer(modifier = Modifier.size(9.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            if (eyebrow != null) {
-                Text(
-                    text = eyebrow,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = SevenXTunePalette.ElectricBlue,
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = SevenXTunePalette.TextPrimary,
-            )
-        }
-
-        if (actionLabel != null && onActionClick != null) {
-            Text(
-                text = actionLabel,
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onActionClick)
-                        .background(SevenXTunePalette.Violet.copy(alpha = 0.12f))
-                        .padding(horizontal = 11.dp, vertical = 7.dp),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = SevenXTunePalette.TextPrimary,
-            )
-        }
-    }
+    MidnightSectionHeader(
+        title = title,
+        subtitle = eyebrow,
+        actionLabel = actionLabel,
+        onActionClick = onActionClick,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+    )
 }
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -267,7 +196,7 @@ fun PulseSpeedDialHero(
                 .background(SevenXTunePalette.SurfaceRaised)
                 .border(
                     1.dp,
-                    com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
+                    SevenXTunePalette.Hairline,
                     shape,
                 ),
     ) {
@@ -478,84 +407,20 @@ fun PulseShelf(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            SevenXTunePalette.SurfaceRaised.copy(alpha = 0.92f),
-                            SevenXTunePalette.Surface.copy(alpha = 0.84f),
-                        ),
-                    ),
-                )
-                .border(
-                    width = 1.dp,
-                    brush =
-                        Brush.horizontalGradient(
-                            listOf(
-                                SevenXTunePalette.Violet.copy(alpha = 0.18f),
-                                SevenXTunePalette.ElectricBlue.copy(alpha = 0.08f),
-                                SevenXTunePalette.Violet.copy(alpha = 0.14f),
-                            ),
-                        ),
-                    shape = RoundedCornerShape(26.dp),
-                )
-                .padding(top = 4.dp, bottom = 8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (eyebrow != null) {
-                    Text(
-                        text = eyebrow,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = SevenXTunePalette.ElectricBlue,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = SevenXTunePalette.TextPrimary,
-                )
-            }
-
-            if (actionLabel != null && onActionClick != null) {
-                Text(
-                    text = actionLabel,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onActionClick)
-                            .background(SevenXTunePalette.Violet.copy(alpha = 0.14f))
-                            .border(
-                                1.dp,
-                                SevenXTunePalette.Violet.copy(alpha = 0.20f),
-                                RoundedCornerShape(50),
-                            )
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = SevenXTunePalette.TextPrimary,
-                )
-            }
-        }
-
+        MidnightSectionHeader(
+            title = title,
+            subtitle = eyebrow,
+            actionLabel = actionLabel,
+            onActionClick = onActionClick,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
         content()
     }
 }
-
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

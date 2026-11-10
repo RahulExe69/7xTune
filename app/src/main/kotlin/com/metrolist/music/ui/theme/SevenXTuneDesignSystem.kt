@@ -7,29 +7,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Shared 7xTune brand tokens. Keep effects restrained and reusable so visual
- * consistency does not come at the cost of per-frame rendering work.
+ * Semantic brand palette for the 7xTune Listening Canvas.
+ *
+ * Keep the canvas and surfaces close in value: hierarchy should come from
+ * spacing, typography and artwork, not a stack of loudly coloured cards.
  */
 object SevenXTunePalette {
-    val Midnight = Color(0xFF121029)
-    val MidnightSoft = Color(0xFF0F0E1D)
-    val Surface = Color(0xFF141324)
-    val SurfaceRaised = Color(0xFF1B1930)
-    val SurfaceBright = Color(0xFF242141)
-    val SurfaceHighlight = Color(0xFF30294B)
+    val Midnight = Color(0xFF0B0A14)
+    val MidnightSoft = Color(0xFF100E1B)
+    val Surface = Color(0xFF151320)
+    val SurfaceRaised = Color(0xFF1D1A2B)
+    val SurfaceBright = Color(0xFF26233A)
+    val SurfaceHighlight = Color(0xFF312B48)
 
-    val Violet = Color(0xFF7657FF)
-    val ElectricBlue = Color(0xFF4BCBFF)
-    val PulsePink = Color(0xFFF34BD8)
-    val Magenta = Color(0xFFE84DFF)
+    val Violet = Color(0xFF8266FF)
+    val ElectricBlue = Color(0xFF49C8FF)
+    val PulsePink = Color(0xFFF06ACF)
+    val Magenta = Color(0xFFD45CFF)
 
-    val TextPrimary = Color(0xFFF5F1FF)
-    val TextSecondary = Color(0xFFB8B2CC)
-    val TextMuted = Color(0xFF858096)
-    val Hairline = Color(0xFF8176A6).copy(alpha = 0.24f)
+    val TextPrimary = Color(0xFFF7F4FF)
+    val TextSecondary = Color(0xFFBEB8D1)
+    val TextMuted = Color(0xFF827C94)
+    val Hairline = Color(0xFF998BC5).copy(alpha = 0.20f)
 }
 
-/** Predefined gradients avoid slightly different brand treatments in each screen. */
+/** Brand accents are reserved for identity and focused emphasis. */
 object SevenXTuneGradients {
     val Brand = Brush.linearGradient(
         colors = listOf(
@@ -41,16 +43,15 @@ object SevenXTuneGradients {
 
     val BrandSoft = Brush.linearGradient(
         colors = listOf(
-            SevenXTunePalette.Violet.copy(alpha = 0.24f),
-            SevenXTunePalette.ElectricBlue.copy(alpha = 0.10f),
+            SevenXTunePalette.Violet.copy(alpha = 0.18f),
+            SevenXTunePalette.ElectricBlue.copy(alpha = 0.08f),
         ),
     )
 
     val BrandOutline = Brush.horizontalGradient(
         colors = listOf(
-            SevenXTunePalette.Violet.copy(alpha = 0.34f),
-            SevenXTunePalette.ElectricBlue.copy(alpha = 0.18f),
-            SevenXTunePalette.PulsePink.copy(alpha = 0.28f),
+            SevenXTunePalette.Violet.copy(alpha = 0.28f),
+            SevenXTunePalette.ElectricBlue.copy(alpha = 0.14f),
         ),
     )
 }
@@ -64,6 +65,7 @@ object SevenXTuneSpacing {
     val xl = 24.dp
     val xxl = 32.dp
     val huge = 40.dp
+    val display = 48.dp
 }
 
 object SevenXTuneSizes {
@@ -75,10 +77,18 @@ object SevenXTuneSizes {
     val borderHairline = 1.dp
 }
 
+object SevenXTuneRadii {
+    val compact = 12.dp
+    val control = 16.dp
+    val card = 22.dp
+    val hero = 28.dp
+    val artwork = 18.dp
+}
+
 val SevenXTuneShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    small = RoundedCornerShape(SevenXTuneRadii.compact),
+    medium = RoundedCornerShape(SevenXTuneRadii.control),
+    large = RoundedCornerShape(SevenXTuneRadii.card),
+    extraLarge = RoundedCornerShape(SevenXTuneRadii.hero),
 )

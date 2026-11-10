@@ -190,7 +190,7 @@ fun AppNavigationBar(
                     .fillMaxWidth()
                     .padding(horizontal = 0.dp, vertical = 5.dp)
                     .height(if (slimNav) 52.dp else 64.dp)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp))
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp))
                     .background(
                         if (pureBlack) {
                             Color.Black
@@ -200,8 +200,8 @@ fun AppNavigationBar(
                     )
                     .border(
                         width = 1.dp,
-                        brush = com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                        color = com.metrolist.music.ui.theme.SevenXTunePalette.Hairline,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                     )
                     .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -290,14 +290,9 @@ fun AppNavigationBar(
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     if (isSelected) {
-                                        com.metrolist.music.ui.theme.SevenXTuneGradients.BrandSoft
-                                    } else {
-                                        androidx.compose.ui.graphics.Brush.linearGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                Color.Transparent,
-                                            ),
-                                        )
+                                        com.metrolist.music.ui.theme.SevenXTunePalette.Violet.copy(alpha = 0.10f)
+                                     } else {
+                                        Color.Transparent
                                     },
                                 )
                                 .padding(horizontal = 6.dp),
@@ -312,14 +307,9 @@ fun AppNavigationBar(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isSelected) {
-                                            com.metrolist.music.ui.theme.SevenXTuneGradients.Brand
+                                            com.metrolist.music.ui.theme.SevenXTunePalette.Violet.copy(alpha = 0.18f)
                                         } else {
-                                            androidx.compose.ui.graphics.Brush.linearGradient(
-                                                listOf(
-                                                    Color.Transparent,
-                                                    Color.Transparent,
-                                                ),
-                                            )
+                                            Color.Transparent
                                         },
                                     ),
                             contentAlignment = Alignment.Center,
@@ -329,7 +319,7 @@ fun AppNavigationBar(
                                 contentDescription = stringResource(screen.titleId),
                                 tint =
                                     if (isSelected) {
-                                        Color.White
+                                        MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                                     },
@@ -344,7 +334,7 @@ fun AppNavigationBar(
                             maxLines = 1,
                             color =
                                 if (isSelected) {
-                                    Color.White
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.74f)
                                 },

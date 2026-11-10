@@ -6,6 +6,7 @@
 package com.metrolist.music.ui.screens.search
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,13 +45,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -74,6 +75,7 @@ import com.metrolist.music.db.entities.SearchHistory
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.HideOnScrollFAB
 import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.ui.component.MidnightFilterChip
 import com.metrolist.music.utils.SearchRoutes
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -203,13 +205,7 @@ fun SearchScreen(
                             .background(SevenXTunePalette.Surface.copy(alpha = 0.92f))
                             .border(
                                 1.dp,
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                    ),
-                                ),
+                                SevenXTunePalette.Hairline,
                                 RoundedCornerShape(22.dp),
                             )
                             .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -277,47 +273,40 @@ fun SearchScreen(
                         }
                     }
 
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(
-                                    if (searchSource == SearchSource.ONLINE) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                    } else {
-                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
-                                    },
-                                )
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                    RoundedCornerShape(13.dp),
-                                )
-                                .clickable {
-                                    searchSource =
-                                        if (searchSource == SearchSource.ONLINE) {
-                                            SearchSource.LOCAL
-                                        } else {
-                                            SearchSource.ONLINE
-                                        }
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    when (searchSource) {
-                                        SearchSource.LOCAL -> R.drawable.library_music
-                                        SearchSource.ONLINE -> R.drawable.language
-                                    },
-                                ),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
+
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, start = 4.dp, end = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MidnightFilterChip(
+                    label = stringResource(R.string.search_7xtune),
+                    selected = searchSource == SearchSource.ONLINE,
+                    onClick = { searchSource = SearchSource.ONLINE },
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.language),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+                MidnightFilterChip(
+                    label = stringResource(R.string.search_library),
+                    selected = searchSource == SearchSource.LOCAL,
+                    onClick = { searchSource = SearchSource.LOCAL },
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.library_music),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+            }
             }
         },
         containerColor = if (pureBlack) Color.Black else SevenXTunePalette.Midnight,

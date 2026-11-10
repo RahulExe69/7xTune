@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,8 +56,8 @@ fun NavigationTitle(
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         Box(
-            modifier = Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(4.dp)).background(
-                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.ElectricBlue, SevenXTunePalette.PulsePink))
+            modifier = Modifier.width(3.dp).height(32.dp).clip(RoundedCornerShape(4.dp)).background(
+                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.Violet.copy(alpha = 0.55f)))
             )
         )
         thumbnail?.invoke()
@@ -77,7 +76,7 @@ fun NavigationTitle(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 overflow = TextOverflow.Ellipsis,
@@ -90,20 +89,20 @@ fun NavigationTitle(
                 modifier =
                     Modifier
                         .padding(end = 8.dp)
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(com.metrolist.music.ui.theme.SevenXTuneGradients.Brand)
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(SevenXTunePalette.Violet.copy(alpha = 0.16f))
                         .border(
                             1.dp,
-                            com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
-                            RoundedCornerShape(13.dp),
+                            SevenXTunePalette.Hairline,
+                            RoundedCornerShape(15.dp),
                         ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.sevenx_play_filled),
                     contentDescription = stringResource(R.string.play_all),
-                    tint = Color.White,
-                    modifier = Modifier.size(17.dp),
+                    tint = SevenXTunePalette.Violet,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

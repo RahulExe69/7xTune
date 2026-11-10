@@ -1035,8 +1035,8 @@ class MainActivity : FragmentActivity() {
                                         scrollBehavior = topAppBarScrollBehavior,
                                         colors =
                                             TopAppBarDefaults.topAppBarColors(
-                                                containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                scrolledContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                containerColor = if (pureBlack) Color.Black else com.metrolist.music.ui.theme.SevenXTunePalette.MidnightSoft,
+                                                scrolledContainerColor = if (pureBlack) Color.Black else com.metrolist.music.ui.theme.SevenXTunePalette.MidnightSoft,
                                                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                                                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,

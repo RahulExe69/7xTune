@@ -390,13 +390,7 @@ private fun NewMiniPlayer(
                     .background(color = backgroundColor)
                     .border(
                         1.dp,
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(
-                                primaryColor.copy(alpha = 0.34f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                                primaryColor.copy(alpha = 0.22f),
-                            ),
-                        ),
+                        com.metrolist.music.ui.theme.SevenXTunePalette.Hairline,
                         com.metrolist.music.ui.theme.SevenXTuneShapes.large,
                     )
                     .clickable(
@@ -411,14 +405,14 @@ private fun NewMiniPlayer(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(1.dp)
                         .align(Alignment.TopCenter)
                         .background(
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
                                 listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f),
-                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f),
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f),
                                 ),
                             ),
                         ),
