@@ -996,6 +996,8 @@ fun LibraryMixScreen(
                         !showCachedPlaylists &&
                         !showTopPlaylists &&
                         !showUploadedPlaylists &&
+                        !showHistoryShortcut &&
+                        !showStatsShortcut &&
                         searchQuery.isNotBlank()
                     ) {
                         item(
