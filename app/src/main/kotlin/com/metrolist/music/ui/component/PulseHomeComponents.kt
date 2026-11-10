@@ -154,7 +154,6 @@ fun PulseHomeHeader(
 }
 
 @Composable
-@Composable
 fun PulseSectionHeader(
     title: String,
     eyebrow: String? = null,
