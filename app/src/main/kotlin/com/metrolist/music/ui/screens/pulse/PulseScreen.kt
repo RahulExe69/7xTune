@@ -874,8 +874,14 @@ private fun PulseAction(
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                    else Color.Black.copy(alpha = 0.34f),
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
+                    else Color.Black.copy(alpha = 0.46f),
+                )
+                .border(
+                    1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)
+                    else Color.White.copy(alpha = 0.24f),
+                    CircleShape,
                 ),
     ) {
         Icon(
