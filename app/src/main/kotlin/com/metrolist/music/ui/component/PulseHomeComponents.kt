@@ -70,8 +70,8 @@ fun PulseHomeHeader(
             Box(
                 modifier =
                     Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(15.dp))
                         .background(com.metrolist.music.ui.theme.SevenXTuneGradients.Brand),
                 contentAlignment = Alignment.Center,
             ) {
@@ -134,7 +134,7 @@ fun PulseHomeHeader(
                 safeAccountName?.let {
                     stringResource(R.string.sevenx_home_greeting, it)
                 } ?: stringResource(R.string.sevenx_home_guest_greeting),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = SevenXTunePalette.TextPrimary,
             maxLines = 2,
@@ -145,7 +145,7 @@ fun PulseHomeHeader(
 
         Text(
             text = stringResource(R.string.sevenx_home_tagline),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = SevenXTunePalette.TextSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -154,6 +154,7 @@ fun PulseHomeHeader(
 }
 
 @Composable
+@Composable
 fun PulseSectionHeader(
     title: String,
     eyebrow: String? = null,
@@ -161,57 +162,14 @@ fun PulseSectionHeader(
     onActionClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(SevenXTunePalette.Violet),
-        )
-        Spacer(modifier = Modifier.size(9.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            if (eyebrow != null) {
-                Text(
-                    text = eyebrow,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = SevenXTunePalette.ElectricBlue,
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = SevenXTunePalette.TextPrimary,
-            )
-        }
-
-        if (actionLabel != null && onActionClick != null) {
-            Text(
-                text = actionLabel,
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onActionClick)
-                        .background(SevenXTunePalette.Violet.copy(alpha = 0.10f))
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = SevenXTunePalette.TextPrimary,
-            )
-        }
-    }
+    MidnightSectionHeader(
+        title = title,
+        subtitle = eyebrow,
+        actionLabel = actionLabel,
+        onActionClick = onActionClick,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+    )
 }
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -450,58 +408,20 @@ fun PulseShelf(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (eyebrow != null) {
-                    Text(
-                        text = eyebrow,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = SevenXTunePalette.ElectricBlue,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SevenXTunePalette.TextPrimary,
-                )
-            }
-
-            if (actionLabel != null && onActionClick != null) {
-                Text(
-                    text = actionLabel,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onActionClick)
-                            .background(SevenXTunePalette.Violet.copy(alpha = 0.10f))
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SevenXTunePalette.TextPrimary,
-                )
-            }
-        }
-
+        MidnightSectionHeader(
+            title = title,
+            subtitle = eyebrow,
+            actionLabel = actionLabel,
+            onActionClick = onActionClick,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
         content()
     }
 }
-
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
