@@ -511,11 +511,11 @@ private fun OnlinePlaylistHeader(
                 Modifier
                     .size(240.dp)
                     .shadow(
-                        elevation = 24.dp,
-                        shape = RoundedCornerShape(3.dp),
-                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                        elevation = 14.dp,
+                        shape = RoundedCornerShape(18.dp),
+                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
                     ),
-            shape = RoundedCornerShape(3.dp),
+            shape = RoundedCornerShape(18.dp),
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(playlist.thumbnail?.resize(1080, 1080)).build(),
@@ -529,7 +529,7 @@ private fun OnlinePlaylistHeader(
 
         Text(
             text = playlist.title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 2,
