@@ -204,11 +204,12 @@ fun AlbumScreen(
                             Modifier
                                 .size(240.dp)
                                 .shadow(
-                                    elevation = 14.dp,
-                                    shape = RoundedCornerShape(18.dp),
-                                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                ),
-                        shape = RoundedCornerShape(18.dp),
+                                    elevation = 16.dp,
+                                    shape = RoundedCornerShape(28.dp),
+                                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                )
+                                .border(1.dp, com.metrolist.music.ui.theme.SevenXTunePalette.Hairline, RoundedCornerShape(28.dp)),
+                        shape = RoundedCornerShape(28.dp),
                     ) {
                         AsyncImage(
                             model = albumWithSongs.album.thumbnailUrl?.resize(1080, 1080),
