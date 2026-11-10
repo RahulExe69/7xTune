@@ -8,7 +8,6 @@ package com.metrolist.music.ui.screens.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +15,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -146,28 +150,24 @@ private fun LibraryFilterBar(
             LibraryFilter.ARTISTS to (R.string.filter_artists to R.drawable.artist),
             LibraryFilter.PODCASTS to (R.string.filter_podcasts to R.drawable.radio),
         )
+    val selectedIndex = items.indexOfFirst { it.first == currentValue }.coerceAtLeast(0)
+    val listState = rememberLazyListState()
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(SevenXTunePalette.Surface.copy(alpha = 0.68f))
-                .border(
-                    1.dp,
-                    com.metrolist.music.ui.theme.SevenXTuneGradients.BrandOutline,
-                    RoundedCornerShape(18.dp),
-                )
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 5.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    LaunchedEffect(currentValue) {
+        listState.animateScrollToItem(selectedIndex)
+    }
+
+    LazyRow(
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        items.forEach { (filter, resourcePair) ->
-            val (titleRes, iconRes) = resourcePair
+        items(items, key = { it.first.name }) { (filter, resourcePair) ->
+            val (titleRes, _) = resourcePair
             val selected = currentValue == filter
-            val tabShape = RoundedCornerShape(14.dp)
+            val tabShape = RoundedCornerShape(50)
 
             Box(
                 modifier =
@@ -178,55 +178,38 @@ private fun LibraryFilterBar(
                             if (selected) {
                                 com.metrolist.music.ui.theme.SevenXTuneGradients.Brand
                             } else {
-                                Brush.linearGradient(
-                                    listOf(Color.Transparent, Color.Transparent),
-                                )
+                                SevenXTunePalette.Surface.copy(alpha = 0.58f)
                             },
                         )
-                        .border(
-                            1.dp,
+                        .then(
                             if (selected) {
-                                Color.White.copy(alpha = 0.08f)
+                                Modifier.border(
+                                    1.dp,
+                                    Color.White.copy(alpha = 0.10f),
+                                    tabShape,
+                                )
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f)
+                                Modifier
                             },
-                            tabShape,
                         )
-                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = stringResource(titleRes),
-                        tint =
-                            if (selected) {
-                                Color.White
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        modifier = Modifier.size(17.dp),
-                    )
-                    Text(
-                        text = stringResource(titleRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color =
-                            if (selected) {
-                                Color.White
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                }
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color =
+                        if (selected) {
+                            Color.White
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
             }
         }
     }
 }
-
 
 @Composable
 private fun LibraryQuickLinks(
@@ -237,98 +220,30 @@ private fun LibraryQuickLinks(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LibraryUtilityCard(
-            title = stringResource(R.string.history),
-            subtitle = "Listening history",
-            icon = R.drawable.history,
-            modifier = Modifier.weight(1f),
-            onClick = onHistoryClick,
-        )
-        LibraryUtilityCard(
-            title = stringResource(R.string.stats),
-            subtitle = "Your listening stats",
-            icon = R.drawable.stats,
-            modifier = Modifier.weight(1f),
-            onClick = onStatsClick,
-        )
-    }
-}
-
-@Composable
-private fun LibraryUtilityCard(
-    title: String,
-    subtitle: String,
-    @androidx.annotation.DrawableRes icon: Int,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier =
-            modifier
-                .height(58.dp)
-                .clip(shape)
-                .clickable(onClick = onClick)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            SevenXTunePalette.SurfaceRaised.copy(alpha = 0.94f),
-                            SevenXTunePalette.Surface.copy(alpha = 0.78f),
-                        ),
-                    ),
-                )
-                .border(
-                    1.dp,
-                    Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
-                        ),
-                    ),
-                    shape,
-                )
-                .padding(horizontal = 11.dp, vertical = 7.dp),
+                .padding(horizontal = 12.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
-                            ),
-                        ),
-                    ),
-            contentAlignment = Alignment.Center,
+        IconButton(
+            onClick = onHistoryClick,
+            modifier = Modifier.size(38.dp),
         ) {
             Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(19.dp),
+                painter = painterResource(R.drawable.history),
+                contentDescription = stringResource(R.string.history),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
         }
-        Column(
-            modifier = Modifier.padding(start = 9.dp),
+        IconButton(
+            onClick = onStatsClick,
+            modifier = Modifier.size(38.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+            Icon(
+                painter = painterResource(R.drawable.stats),
+                contentDescription = stringResource(R.string.stats),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
