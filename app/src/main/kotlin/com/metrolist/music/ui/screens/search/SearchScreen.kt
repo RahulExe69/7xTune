@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -287,7 +288,7 @@ fun SearchScreen(
                                     SevenXTunePalette.Hairline,
                                     RoundedCornerShape(15.dp),
                                 )
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     searchSource =
                                         if (searchSource == SearchSource.ONLINE) {
                                             SearchSource.LOCAL
@@ -305,7 +306,14 @@ fun SearchScreen(
                                         SearchSource.ONLINE -> R.drawable.language
                                     },
                                 ),
-                            contentDescription = null,
+                            contentDescription =
+                                stringResource(
+                                    if (searchSource == SearchSource.ONLINE) {
+                                        R.string.search_library
+                                    } else {
+                                        R.string.search_7xtune
+                                    },
+                                ),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(19.dp),
                         )
