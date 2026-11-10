@@ -309,12 +309,7 @@ fun AppNavigationBar(
                                         if (isSelected) {
                                             com.metrolist.music.ui.theme.SevenXTunePalette.Violet.copy(alpha = 0.18f)
                                         } else {
-                                            androidx.compose.ui.graphics.Brush.linearGradient(
-                                                listOf(
-                                                    Color.Transparent,
-                                                    Color.Transparent,
-                                                ),
-                                            )
+                                            Color.Transparent
                                         },
                                     ),
                             contentAlignment = Alignment.Center,
