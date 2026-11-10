@@ -57,7 +57,7 @@ fun NavigationTitle(
     ) {
         Box(
             modifier = Modifier.width(3.dp).height(32.dp).clip(RoundedCornerShape(4.dp)).background(
-                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.ElectricBlue))
+                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.Violet.copy(alpha = 0.55f)))
             )
         )
         thumbnail?.invoke()
@@ -76,7 +76,7 @@ fun NavigationTitle(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 overflow = TextOverflow.Ellipsis,
