@@ -229,7 +229,10 @@ object Updater {
 
     internal fun parseKmpRelease(response: String): ReleaseInfo? {
         val release = JSONObject(response)
-        val assets = parseAssets(release.getJSONArray("assets")).filter { it.name in KMP_APK_NAMES }
+        val assets = parseAssets(release.getJSONArray("assets")).filter { asset ->
+            asset.name in KMP_APK_NAMES ||
+                asset.name.matches(Regex("7xTune-v[0-9]+\\.[0-9]+\\.[0-9]+-release\\.apk"))
+        }
         val tagName = release.getString("tag_name")
 
         return ReleaseInfo(

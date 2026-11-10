@@ -61,8 +61,8 @@ class UpdaterTest {
               "body": null,
               "published_at": "2026-09-05T12:00:00Z",
               "assets": [{
-                "name": "7xTune-universal-gms.apk",
-                "browser_download_url": "https://example.com/7xTune-universal-gms.apk",
+                "name": "7xTune-v1.2.3-release.apk",
+                "browser_download_url": "https://example.com/Metrolist.apk",
                 "size": 42
               }]
             }
@@ -71,8 +71,22 @@ class UpdaterTest {
 
         assertEquals("1.2.3", release.versionName)
         assertEquals("", release.description)
-        assertEquals("https://example.com/7xTune-universal-gms.apk", release.assets.single().downloadUrl)
-        assertNull(Updater.parseKmpRelease(response.replace("7xTune-universal-gms.apk", "Metrolist.apk")))
-        assertNull(Updater.parseKmpRelease(response.replace("7xTune-universal-gms.apk", "Metrolist-with-Google-Cast.apk")))
+        assertEquals("https://example.com/Metrolist.apk", release.assets.single().downloadUrl)
+        assertNull(Updater.parseKmpRelease(response.replace("7xTune-v1.2.3-release.apk", "7xTune-v1.2.3-with-Google-Cast.apk")))
+
+        val brandedResponse = response.replace("7xTune-v1.2.3-release.apk", "7xTune-universal-gms.apk")
+        assertEquals("1.2.3", checkNotNull(Updater.parseKmpRelease(brandedResponse)).versionName)
+
+        val currentReleaseResponse = response.replace(
+            "7xTune-v1.2.3-release.apk",
+            "7xTune-universal-gms.apk",
+        ).replace(
+            "https://example.com/Metrolist.apk",
+            "https://example.com/7xTune-universal-gms.apk",
+        )
+        assertEquals(
+            "https://example.com/7xTune-universal-gms.apk",
+            checkNotNull(Updater.parseKmpRelease(currentReleaseResponse)).assets.single().downloadUrl,
+        )
     }
 }
