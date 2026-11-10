@@ -275,11 +275,10 @@ fun SearchScreen(
 
 
                 }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, start = 4.dp, end = 4.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, start = 4.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -307,6 +306,7 @@ fun SearchScreen(
                         )
                     },
                 )
+            }
             }
         },
         containerColor = if (pureBlack) Color.Black else SevenXTunePalette.Midnight,
