@@ -291,13 +291,8 @@ fun AppNavigationBar(
                                 .background(
                                     if (isSelected) {
                                         com.metrolist.music.ui.theme.SevenXTunePalette.Violet.copy(alpha = 0.10f)
-                                    } else {
-                                        androidx.compose.ui.graphics.Brush.linearGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                Color.Transparent,
-                                            ),
-                                        )
+                                     } else {
+                                        Color.Transparent
                                     },
                                 )
                                 .padding(horizontal = 6.dp),
