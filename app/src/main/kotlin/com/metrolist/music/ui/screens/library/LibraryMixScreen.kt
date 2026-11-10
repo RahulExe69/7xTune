@@ -473,7 +473,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showLikedPlaylist) {
-                        item(key = "likedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "likedPlaylist") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.favorite_border,
                                 label = stringResource(R.string.liked),
@@ -484,7 +484,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showDownloadedPlaylist) {
-                        item(key = "downloadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "downloadedPlaylist") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.download,
                                 label = stringResource(R.string.offline),
@@ -495,7 +495,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showHistoryShortcut) {
-                        item(key = "historyShortcut", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "historyShortcut") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.history,
                                 label = historyLabel,
@@ -506,7 +506,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showCachedPlaylists) {
-                        item(key = "cachedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "cachedPlaylist") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.cached,
                                 label = stringResource(R.string.cached_playlist),
@@ -517,7 +517,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showStatsShortcut) {
-                        item(key = "statsShortcut", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "statsShortcut") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.stats,
                                 label = statsLabel,
@@ -528,7 +528,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showTopPlaylists) {
-                        item(key = "TopPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "TopPlaylist") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.trending_up,
                                 label = stringResource(R.string.my_top) + " $topSize",
@@ -539,7 +539,7 @@ fun LibraryMixScreen(
                     }
 
                     if (showUploadedPlaylists) {
-                        item(key = "uploadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "uploadedPlaylist") {
                             PulseLibraryShortcutRow(
                                 iconRes = R.drawable.playlist_add,
                                 label = stringResource(R.string.uploaded_playlist),
@@ -783,106 +783,78 @@ fun LibraryMixScreen(
                     }
 
                     if (showLikedPlaylist) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = likedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("auto_playlist/liked")
-                                            },
-                                        ).animateItem(),
+                        item(key = "likedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.favorite_border,
+                                label = stringResource(R.string.liked),
+                                onClick = { navController.navigate("auto_playlist/liked") },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
 
                     if (showDownloadedPlaylist) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = downloadPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("auto_playlist/downloaded")
-                                            },
-                                        )
-                                        .animateItem(),
+                        item(key = "downloadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.download,
+                                label = stringResource(R.string.offline),
+                                onClick = { navController.navigate("auto_playlist/downloaded") },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+
+                    if (showHistoryShortcut) {
+                        item(key = "historyShortcut", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.history,
+                                label = historyLabel,
+                                onClick = { navController.navigate("history") },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
 
                     if (showCachedPlaylists) {
-                        item(
-                            key = "cachedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = cachedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("cache_playlist/cached")
-                                        },
-                                    )
-                                    .animateItem(),
+                        item(key = "cachedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.cached,
+                                label = stringResource(R.string.cached_playlist),
+                                onClick = { navController.navigate("cache_playlist/cached") },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+
+                    if (showStatsShortcut) {
+                        item(key = "statsShortcut", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.stats,
+                                label = statsLabel,
+                                onClick = { navController.navigate("stats") },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
 
                     if (showTopPlaylists) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = topPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("top_playlist/$topSize")
-                                            },
-                                        ).animateItem(),
+                        item(key = "TopPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.trending_up,
+                                label = stringResource(R.string.my_top) + " $topSize",
+                                onClick = { navController.navigate("top_playlist/$topSize") },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
 
                     if (showUploadedPlaylists) {
-                        item(
-                            key = "uploadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = uploadedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("auto_playlist/uploaded")
-                                        }.animateItem(),
+                        item(key = "uploadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
+                            PulseLibraryShortcutRow(
+                                iconRes = R.drawable.playlist_add,
+                                label = stringResource(R.string.uploaded_playlist),
+                                onClick = { navController.navigate("auto_playlist/uploaded") },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
