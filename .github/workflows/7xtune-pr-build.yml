@@ -67,85 +67,15 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      # Run maintained unit suites before APK assembly so test regressions fail early.
-      - name: Run unit tests
+      # One Gradle invocation: run tests and assemble only the GMS debug APK.
+      # FOSS remains a supported product flavor, but is not rebuilt on every PR.
+      - name: Test and build GMS debug APK
         shell: bash
         run: |
           ./gradlew --console=plain --build-cache --configuration-cache --parallel \
-            :app:testFossDebugUnitTest \
+            :app:testGmsDebugUnitTest \
             :innertube:testDebugUnitTest \
-            --warning-mode summary
-
-      - name: Build GMS debug APK
-        shell: bash
-        run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
             :app:assembleGmsDebug \
-            --warning-mode summary
-
-      - name: Report APK size breakdown
-        if: success()
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import os
-          from collections import defaultdict
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          output_dir = Path("app/build/outputs/apk/gms/debug")
-          candidates = sorted(output_dir.glob("*.apk"))
-          if not candidates:
-              raise SystemExit(f"No GMS debug APK found under {output_dir}")
-
-          apk = candidates[0]
-          sections = defaultdict(lambda: [0, 0])
-          with ZipFile(apk) as archive:
-              infos = [item for item in archive.infolist() if not item.is_dir()]
-              for item in infos:
-                  section = item.filename.split("/", 1)[0]
-                  sections[section][0] += item.compress_size
-                  sections[section][1] += item.file_size
-
-          def mib(value):
-              return f"{value / (1024 * 1024):.2f} MiB"
-
-          report = [
-              "## 7xTune debug APK size report",
-              "",
-              f"- APK: `{apk.as_posix()}`",
-              f"- File size: **{mib(apk.stat().st_size)}**",
-              "- This is an unshrunk debug build; use it to find bulky payloads, not as the final release-size measurement.",
-              "",
-              "| APK section | Compressed | Uncompressed |",
-              "|---|---:|---:|",
-          ]
-          for section, (compressed, uncompressed) in sorted(sections.items(), key=lambda pair: pair[1][0], reverse=True):
-              report.append(f"| `{section}` | {mib(compressed)} | {mib(uncompressed)} |")
-
-          report += [
-              "",
-              "### Largest compressed entries",
-              "",
-              "| Entry | Compressed | Uncompressed |",
-              "|---|---:|---:|",
-          ]
-          with ZipFile(apk) as archive:
-              for item in sorted((i for i in archive.infolist() if not i.is_dir()), key=lambda i: i.compress_size, reverse=True)[:12]:
-                  report.append(f"| `{item.filename}` | {mib(item.compress_size)} | {mib(item.file_size)} |")
-
-          print("\n".join(report))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\n".join(report) + "\n")
-          PY
-
-  # Other jobs stay independent so the default debug build remains fast.
-
-      - name: Build FOSS debug APK
-        shell: bash
-        run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
-            :app:assembleFossDebug \
             --warning-mode summary
 
       - name: Upload debug APK for testing
