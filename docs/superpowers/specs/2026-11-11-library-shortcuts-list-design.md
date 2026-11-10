@@ -8,7 +8,7 @@ Restore the compact, familiar Library presentation while retaining the current M
 - Remove the "BROWSE" eyebrow and "Shape your collection" heading.
 - Remove the separate History / Stats quick-link cards.
 - Present History, Stats, Liked, Downloaded, Cached and My Top 50 as one vertical list of consistent shortcut rows in the Library category.
-- Use one shared icon tint and one shared icon-container treatment for all six rows. History and Stats must use the same shortcut-family color as the existing shortcut family; no individually colored icons.
+- Use one shared icon tint (the existing shortcut-family secondary text tone) and one shared icon-container treatment for all six named rows. History and Stats must use the same shortcut-family color as Liked, Downloaded, Cached and My Top 50; no individually colored icons. Preserve the existing Uploaded shortcut as an additional row when its current preference is enabled, using the same shared treatment.
 - Default the Library category to list mode for new installs / unset preference values.
 - Preserve existing History and Stats destinations, auto-playlist destinations, search, sort, create-playlist action, and other category behavior.
 - Keep the change isolated from unrelated Midnight Pulse screens and avoid reverting unrelated PR #73 work.
@@ -29,7 +29,7 @@ Restore the compact, familiar Library presentation while retaining the current M
 - In the Library category, the existing search/sort controls remain at the top of the scrollable content, followed by shortcut rows in this order: Liked, Downloaded, History, Cached, Stats, My Top 50. Order is an implementation choice and can be adjusted later without changing behavior.
 - Each shortcut row uses a consistent leading icon tile, common icon tint, common container background/shape/size, and a text label.
 - History navigates to the existing `history` route; Stats navigates to the existing `stats` route. Auto-playlist shortcuts retain their existing `auto_playlist/*` destinations.
-- The shortcuts remain visible in the Library category only, not in Playlists, Songs, Albums, Artists, or Podcasts.
+- The six named shortcuts remain visible in the Library category only, not in Playlists, Songs, Albums, Artists, or Podcasts. The existing Uploaded auto-playlist remains available as an additional row when enabled.
 - The Library content view preference defaults to LIST when no preference has been saved. Existing saved user choices are respected.
 
 ## Constraints
