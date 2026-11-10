@@ -6,14 +6,15 @@
 package com.metrolist.music.ui.screens
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -40,11 +41,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -71,6 +74,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -677,6 +681,22 @@ private fun RoomStatusCard(
     isHost: Boolean,
     context: Context,
 ) {
+    var showQrDialog by rememberSaveable(roomCode) { mutableStateOf(false) }
+    val qrBitmap = remember(roomCode) {
+        runCatching {
+            val matrix = QRCodeWriter().encode(
+                "https://7xtune.vercel.app/listen?code=$roomCode",
+                BarcodeFormat.QR_CODE,
+                640,
+                640,
+            )
+            Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888).apply {
+                for (x in 0 until 640) for (y in 0 until 640) {
+                    setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+        }.getOrNull()
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -732,6 +752,13 @@ private fun RoomStatusCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     FilledTonalButton(
+                        onClick = { showQrDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Show QR")
+                    }
+
+                    FilledTonalButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             val clip = android.content.ClipData.newPlainText("Vibe Sync Link", inviteLink)
@@ -769,6 +796,24 @@ private fun RoomStatusCard(
                 }
             }
         }
+    }
+
+    if (showQrDialog && isHost) {
+        AlertDialog(
+            onDismissRequest = { showQrDialog = false },
+            title = { Text("Vibe Sync invite") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    qrBitmap?.let {
+                        Image(bitmap = it.asImageBitmap(), contentDescription = "QR code to join room $roomCode", modifier = Modifier.size(240.dp))
+                    }
+                    Text("Scan this code to join room $roomCode", textAlign = TextAlign.Center)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQrDialog = false }) { Text("Done") }
+            },
+        )
     }
 }
 
