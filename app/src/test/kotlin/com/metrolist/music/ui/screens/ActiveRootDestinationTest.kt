@@ -23,6 +23,26 @@ class ActiveRootDestinationTest {
     }
 
     @Test
+    fun `rapid root tab switches always expose only the latest entry`() {
+        val switches = listOf(
+            Triple("home-entry", "home-entry", true),
+            Triple("settings-entry", "home-entry", false),
+            Triple("settings-entry", "settings-entry", true),
+            Triple("home-entry", "settings-entry", false),
+            Triple("home-entry", "home-entry", true),
+            Triple("settings-restored-entry", "home-entry", false),
+            Triple("settings-restored-entry", "settings-restored-entry", true),
+        )
+
+        switches.forEach { (destinationEntryId, currentEntryId, expected) ->
+            assertEquals(
+                expected,
+                isActiveRootDestination(destinationEntryId, currentEntryId),
+            )
+        }
+    }
+
+    @Test
     fun `no root destination renders when the controller has no active entry`() {
         assertFalse(isActiveRootDestination("entry-settings-1", null))
     }
