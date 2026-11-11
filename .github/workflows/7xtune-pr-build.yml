@@ -15,6 +15,11 @@ on:
       - "docs/**"
   workflow_dispatch:
     inputs:
+      build_foss:
+        description: "Also build and upload the FOSS debug APK"
+        required: false
+        type: boolean
+        default: false
       run_unit_tests:
         description: "Run the slower GMS and InnerTube unit-test suite"
         required: false
@@ -88,6 +93,23 @@ jobs:
             :app:assembleGmsDebug \
             --warning-mode summary
 
+      - name: Build FOSS debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_foss }}
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:assembleFossDebug \
+            --warning-mode summary
+
+      - name: Upload FOSS APK for testing
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.build_foss }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7xTune-foss-debug-${{ github.run_number }}-${{ github.sha }}
+          path: app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload debug APK for testing
         if: success()
         uses: actions/upload-artifact@v4
@@ -101,7 +123,7 @@ jobs:
   # test compilation/execution pass (historically about 5m 40s).
   unit-tests:
     # The dedicated destination-overlap PR always runs tests; other PRs keep the quota-saving opt-in path.
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && github.head_ref == 'fix/navhost-tab-overlap') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_unit_tests }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
