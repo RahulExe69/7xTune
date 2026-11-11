@@ -78,7 +78,6 @@ import com.metrolist.music.constants.YtmSyncKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.matchesNormalizedQuery
 import com.metrolist.music.extensions.normalizeForSearch
@@ -94,6 +93,7 @@ import com.metrolist.music.ui.component.LibrarySearchEmptyPlaceholder
 import com.metrolist.music.ui.component.LibrarySearchHeader
 import com.metrolist.music.ui.component.PulseLibraryControls
 import com.metrolist.music.ui.component.PulseLibraryShortcutRow
+import com.metrolist.music.ui.component.PulseLibraryShortcutTile
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.PlaylistGridItem
 import com.metrolist.music.ui.component.PlaylistListItem
@@ -111,13 +111,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.time.LocalDateTime
-import java.util.UUID
+
+private data class LibraryShortcut(
+    val key: String,
+    val iconRes: Int,
+    val label: String,
+    val route: String,
+)
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryMixScreen(
     navController: NavController,
-    filterContent: @Composable () -> Unit,
     viewType: LibraryViewType,
     onViewTypeChange: (LibraryViewType) -> Unit,
     viewModel: LibraryMixViewModel = hiltViewModel(),
@@ -164,80 +169,44 @@ fun LibraryMixScreen(
     }
 
     val topSize by viewModel.topValue.collectAsStateWithLifecycle(initialValue = 50)
-    val likedPlaylist =
-        Playlist(
-            playlist =
-                PlaylistEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = stringResource(R.string.liked),
-                ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val downloadPlaylist =
-        Playlist(
-            playlist =
-                PlaylistEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = stringResource(R.string.offline),
-                ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val topPlaylist =
-        Playlist(
-            playlist =
-                PlaylistEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = stringResource(R.string.my_top) + " $topSize",
-                ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val cachedPlaylist =
-        Playlist(
-            playlist =
-                PlaylistEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = stringResource(R.string.cached_playlist),
-                ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
-
-    val uploadedPlaylist =
-        Playlist(
-            playlist =
-                PlaylistEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = stringResource(R.string.uploaded_playlist),
-                ),
-            songCount = 0,
-            songThumbnails = emptyList(),
-        )
+    val likedLabel = stringResource(R.string.liked)
+    val downloadedLabel = stringResource(R.string.offline)
+    val topLabel = stringResource(R.string.my_top) + " $topSize"
+    val cachedLabel = stringResource(R.string.cached_playlist)
+    val uploadedLabel = stringResource(R.string.uploaded_playlist)
+    val historyLabel = stringResource(R.string.history)
+    val statsLabel = stringResource(R.string.stats)
 
     val (showLiked) = rememberPreference(ShowLikedPlaylistKey, true)
     val (showDownloaded) = rememberPreference(ShowDownloadedPlaylistKey, true)
     val (showTop) = rememberPreference(ShowTopPlaylistKey, true)
     val (showCached) = rememberPreference(ShowCachedPlaylistKey, true)
     val (showUploaded) = rememberPreference(ShowUploadedPlaylistKey, true)
-    
-    val showLikedPlaylist = showLiked && matchesNormalizedQuery(normalizedQuery, likedPlaylist.playlist.name)
-    val showDownloadedPlaylist =
-        showDownloaded && matchesNormalizedQuery(normalizedQuery, downloadPlaylist.playlist.name)
-    val showTopPlaylists = showTop && matchesNormalizedQuery(normalizedQuery, topPlaylist.playlist.name)
-    val showUploadedPlaylists =
-        showUploaded && matchesNormalizedQuery(normalizedQuery, uploadedPlaylist.playlist.name)
-    val showCachedPlaylists = showCached && matchesNormalizedQuery(normalizedQuery, cachedPlaylist.playlist.name)
 
-    val historyLabel = stringResource(R.string.history)
-    val statsLabel = stringResource(R.string.stats)
-    val showHistoryShortcut = matchesNormalizedQuery(normalizedQuery, historyLabel)
-    val showStatsShortcut = matchesNormalizedQuery(normalizedQuery, statsLabel)
-
+    val shortcuts =
+        buildList {
+            if (showLiked && matchesNormalizedQuery(normalizedQuery, likedLabel)) {
+                add(LibraryShortcut("likedPlaylist", R.drawable.favorite_border, likedLabel, "auto_playlist/liked"))
+            }
+            if (showDownloaded && matchesNormalizedQuery(normalizedQuery, downloadedLabel)) {
+                add(LibraryShortcut("downloadedPlaylist", R.drawable.offline, downloadedLabel, "auto_playlist/downloaded"))
+            }
+            if (matchesNormalizedQuery(normalizedQuery, historyLabel)) {
+                add(LibraryShortcut("historyShortcut", R.drawable.history, historyLabel, "history"))
+            }
+            if (showCached && matchesNormalizedQuery(normalizedQuery, cachedLabel)) {
+                add(LibraryShortcut("cachedPlaylist", R.drawable.cached, cachedLabel, "cache_playlist/cached"))
+            }
+            if (matchesNormalizedQuery(normalizedQuery, statsLabel)) {
+                add(LibraryShortcut("statsShortcut", R.drawable.stats, statsLabel, "stats"))
+            }
+            if (showTop && matchesNormalizedQuery(normalizedQuery, topLabel)) {
+                add(LibraryShortcut("TopPlaylist", R.drawable.trending_up, topLabel, "top_playlist/$topSize"))
+            }
+            if (showUploaded && matchesNormalizedQuery(normalizedQuery, uploadedLabel)) {
+                add(LibraryShortcut("uploadedPlaylist", R.drawable.playlist_add, uploadedLabel, "auto_playlist/uploaded"))
+            }
+        }
 
     val albums = viewModel.albums.collectAsStateWithLifecycle()
     val artist = viewModel.artists.collectAsStateWithLifecycle()
@@ -467,83 +436,20 @@ fun LibraryMixScreen(
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
                         PulseLibraryControls(
-                            filterContent = filterContent,
                             headerContent = headerContent,
                         )
                     }
 
-                    if (showLikedPlaylist) {
-                        item(key = "likedPlaylist") {
+                    if (shortcuts.isNotEmpty()) {
+                        items(
+                            items = shortcuts,
+                            key = { it.key },
+                            contentType = { CONTENT_TYPE_HEADER },
+                        ) { shortcut ->
                             PulseLibraryShortcutRow(
-                                iconRes = R.drawable.favorite_border,
-                                label = stringResource(R.string.liked),
-                                onClick = { navController.navigate("auto_playlist/liked") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloadedPlaylist) {
-                        item(key = "downloadedPlaylist") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.offline,
-                                label = stringResource(R.string.offline),
-                                onClick = { navController.navigate("auto_playlist/downloaded") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showHistoryShortcut) {
-                        item(key = "historyShortcut") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.history,
-                                label = historyLabel,
-                                onClick = { navController.navigate("history") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCachedPlaylists) {
-                        item(key = "cachedPlaylist") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.cached,
-                                label = stringResource(R.string.cached_playlist),
-                                onClick = { navController.navigate("cache_playlist/cached") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showStatsShortcut) {
-                        item(key = "statsShortcut") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.stats,
-                                label = statsLabel,
-                                onClick = { navController.navigate("stats") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTopPlaylists) {
-                        item(key = "TopPlaylist") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.trending_up,
-                                label = stringResource(R.string.my_top) + " $topSize",
-                                onClick = { navController.navigate("top_playlist/$topSize") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showUploadedPlaylists) {
-                        item(key = "uploadedPlaylist") {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.playlist_add,
-                                label = stringResource(R.string.uploaded_playlist),
-                                onClick = { navController.navigate("auto_playlist/uploaded") },
+                                iconRes = shortcut.iconRes,
+                                label = shortcut.label,
+                                onClick = { navController.navigate(shortcut.route) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -745,15 +651,7 @@ fun LibraryMixScreen(
                     }
 
                     if (
-                        filteredItems.isEmpty() &&
-                        !showLikedPlaylist &&
-                        !showDownloadedPlaylist &&
-                        !showCachedPlaylists &&
-                        !showTopPlaylists &&
-                        !showUploadedPlaylists &&
-                        !showHistoryShortcut &&
-                        !showStatsShortcut &&
-                        searchQuery.isNotBlank()
+                        filteredItems.isEmpty() && shortcuts.isEmpty() && searchQuery.isNotBlank()
                     ) {
                         item(key = "empty_search_result") {
                             LibrarySearchEmptyPlaceholder(modifier = Modifier.animateItem())
@@ -782,78 +680,16 @@ fun LibraryMixScreen(
                         )
                     }
 
-                    if (showLikedPlaylist) {
-                        item(key = "likedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.favorite_border,
-                                label = stringResource(R.string.liked),
-                                onClick = { navController.navigate("auto_playlist/liked") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloadedPlaylist) {
-                        item(key = "downloadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.offline,
-                                label = stringResource(R.string.offline),
-                                onClick = { navController.navigate("auto_playlist/downloaded") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showHistoryShortcut) {
-                        item(key = "historyShortcut", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.history,
-                                label = historyLabel,
-                                onClick = { navController.navigate("history") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCachedPlaylists) {
-                        item(key = "cachedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.cached,
-                                label = stringResource(R.string.cached_playlist),
-                                onClick = { navController.navigate("cache_playlist/cached") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showStatsShortcut) {
-                        item(key = "statsShortcut", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.stats,
-                                label = statsLabel,
-                                onClick = { navController.navigate("stats") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTopPlaylists) {
-                        item(key = "TopPlaylist", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.trending_up,
-                                label = stringResource(R.string.my_top) + " $topSize",
-                                onClick = { navController.navigate("top_playlist/$topSize") },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showUploadedPlaylists) {
-                        item(key = "uploadedPlaylist", span = { GridItemSpan(maxLineSpan) }) {
-                            PulseLibraryShortcutRow(
-                                iconRes = R.drawable.playlist_add,
-                                label = stringResource(R.string.uploaded_playlist),
-                                onClick = { navController.navigate("auto_playlist/uploaded") },
+                    if (shortcuts.isNotEmpty()) {
+                        items(
+                            items = shortcuts,
+                            key = { it.key },
+                            contentType = { CONTENT_TYPE_HEADER },
+                        ) { shortcut ->
+                            PulseLibraryShortcutTile(
+                                iconRes = shortcut.iconRes,
+                                label = shortcut.label,
+                                onClick = { navController.navigate(shortcut.route) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -990,15 +826,7 @@ fun LibraryMixScreen(
                     }
 
                     if (
-                        filteredItems.isEmpty() &&
-                        !showLikedPlaylist &&
-                        !showDownloadedPlaylist &&
-                        !showCachedPlaylists &&
-                        !showTopPlaylists &&
-                        !showUploadedPlaylists &&
-                        !showHistoryShortcut &&
-                        !showStatsShortcut &&
-                        searchQuery.isNotBlank()
+                        filteredItems.isEmpty() && shortcuts.isEmpty() && searchQuery.isNotBlank()
                     ) {
                         item(
                             key = "empty_search_result",
