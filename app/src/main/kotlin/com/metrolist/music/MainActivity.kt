@@ -733,7 +733,7 @@ class MainActivity : FragmentActivity() {
                 val playerTransitionAlphas = bottomSheetTransitionAlphas(playerBottomSheetState.progress)
                 val appChromeAlpha = playerTransitionAlphas.appChrome
                 val isPlayerExpandedOrTransitioning =
-                    !playerBottomSheetState.isCollapsed && !playerBottomSheetState.isDismissed
+                    playerTransitionAlphas.expandedContent > 0f
                 val isImmersiveRoute =
                     currentRoute == Screens.Pulse.route || inSettingsScreen
                 val shouldShowMiniPlayer =
