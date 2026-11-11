@@ -675,7 +675,6 @@ fun LibraryMixScreen(
                         contentType = CONTENT_TYPE_HEADER,
                     ) {
                         PulseLibraryControls(
-                            filterContent = filterContent,
                             headerContent = headerContent,
                         )
                     }
