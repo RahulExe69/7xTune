@@ -1161,7 +1161,8 @@ class MainActivity : FragmentActivity() {
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.BottomCenter)
-                                                    .height(bottomInset + navPadding),
+                                                    .height(bottomInset + navPadding)
+                                                    .graphicsLayer { alpha = appChromeAlpha },
                                         )
                                     }
 
