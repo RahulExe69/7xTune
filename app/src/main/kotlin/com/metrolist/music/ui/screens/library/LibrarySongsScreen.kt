@@ -377,8 +377,7 @@ fun LibrarySongsScreen(
                         viewModel.updateSearchQuery("")
                     },
                     keyboardController = keyboardController,
-                    modifier = Modifier.padding(start = 16.dp),
-                ) {
+                        ) {
                     SortHeader(
                         sortType = sortType,
                         sortDescending = sortDescending,
