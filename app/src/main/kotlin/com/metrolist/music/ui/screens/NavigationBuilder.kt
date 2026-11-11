@@ -16,6 +16,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -68,46 +69,59 @@ import com.metrolist.music.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.navigationBuilder(
     navController: NavHostController,
+    rootDestinationStateHolder: SaveableStateHolder,
     scrollBehavior: TopAppBarScrollBehavior,
     latestVersionName: String,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
 ) {
-    composable(Screens.Home.route) {
-        HomeScreen(snackbarHostState = snackbarHostState)
+    composable(Screens.Home.route) { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            HomeScreen(snackbarHostState = snackbarHostState)
+        }
     }
 
     composable(Screens.Search.route) { backStackEntry ->
-        val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-        val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
-        // Treat legacy AUTO values as Dark until the user explicitly selects Dark or Light.
-        val useDarkTheme = darkTheme != DarkMode.OFF
-        val pureBlack =
-            remember(pureBlackEnabled, useDarkTheme) {
-                pureBlackEnabled && useDarkTheme
-            }
-        SearchScreen(
-            pureBlack = pureBlack,
-            savedStateHandle = backStackEntry.savedStateHandle
-        )
+        ActiveRootDestination(navController, backStackEntry, rootDestinationStateHolder) {
+            val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
+            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+            // Treat legacy AUTO values as Dark until the user explicitly selects Dark or Light.
+            val useDarkTheme = darkTheme != DarkMode.OFF
+            val pureBlack =
+                remember(pureBlackEnabled, useDarkTheme) {
+                    pureBlackEnabled && useDarkTheme
+                }
+            SearchScreen(
+                pureBlack = pureBlack,
+                savedStateHandle = backStackEntry.savedStateHandle
+            )
+        }
     }
 
-    composable(Screens.Pulse.route) {
-        PulseScreen()
+    composable(Screens.Pulse.route) { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            PulseScreen()
+        }
     }
 
-    composable(Screens.Library.route) {
-        LibraryScreen()
+    composable(Screens.Library.route) { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            LibraryScreen()
+        }
     }
 
-    composable(Screens.ListenTogether.route) {
-        ListenTogetherScreen(navController, showTopBar = false)
+    composable(Screens.ListenTogether.route) { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            ListenTogetherScreen(navController, showTopBar = false)
+        }
     }
 
     composable(
         route = "listen_together_from_topbar",
-    ) {
-        ListenTogetherScreen(navController, showTopBar = true)
+    ) { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            ListenTogetherScreen(navController, showTopBar = true)
+        }
     }
 
     composable("history") {
@@ -345,8 +359,10 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
 
-    composable("settings") {
-        SettingsScreen(navController, latestVersionName)
+    composable("settings") { entry ->
+        ActiveRootDestination(navController, entry, rootDestinationStateHolder) {
+            SettingsScreen(navController, latestVersionName)
+        }
     }
 
     composable("settings/appearance") {
