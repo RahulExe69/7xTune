@@ -123,7 +123,7 @@ jobs:
   # test compilation/execution pass (historically about 5m 40s).
   unit-tests:
     # Navigation and Library integration PRs run tests; other PRs keep the quota-saving opt-in path.
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && github.head_ref == 'integration/transition-and-library-fixes' || github.head_ref == 'redesign/library-experience') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && (github.head_ref == 'integration/transition-and-library-fixes' || github.head_ref == 'redesign/library-experience')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
