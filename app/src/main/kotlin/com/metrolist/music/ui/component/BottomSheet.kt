@@ -68,12 +68,11 @@ fun BottomSheet(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val transitionAlphas = bottomSheetTransitionAlphas(state.progress)
 
     Box(
         modifier = modifier
             .graphicsLayer {
-                alpha = transitionAlphas.background
+                alpha = bottomSheetTransitionAlphas(state.progress).background
             }
             .fillMaxSize(),
         content = background
@@ -95,7 +94,7 @@ fun BottomSheet(
                 detectVerticalDragGestures(
                     onVerticalDrag = { change, dragAmount ->
                         velocityTracker.addPointerInputChange(change)
-                        state.dispatchRawDelta(dragAmount)
+                        state.dispatchSheetDragDelta(dragAmount)
                     },
                     onDragCancel = {
                         velocityTracker.resetTracking()
@@ -132,12 +131,12 @@ fun BottomSheet(
         }
 
         // main content
-        if (transitionAlphas.expandedContent > 0f) {
+        if (state.isExpandedOrTransitioning) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = transitionAlphas.expandedContent
+                        alpha = bottomSheetTransitionAlphas(state.progress).expandedContent
                     },
                 content = content
             )
@@ -148,7 +147,7 @@ fun BottomSheet(
                 modifier =
                 Modifier
                     .graphicsLayer {
-                        alpha = transitionAlphas.collapsedContent
+                        alpha = bottomSheetTransitionAlphas(state.progress).collapsedContent
                     }.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -180,6 +179,14 @@ class BottomSheetState(
      */
     val isExpandedOrTransitioning: Boolean
         get() = expandedSurfaceVisibility.value
+
+    /** Marks expanded content visible as soon as the user starts dragging upward. */
+    fun dispatchSheetDragDelta(delta: Float) {
+        if (delta < 0f) {
+            expandedSurfaceVisibility.value = true
+        }
+        dispatchRawDelta(delta)
+    }
     val dismissedBound: Dp
         get() = animatable.lowerBound!!
 
