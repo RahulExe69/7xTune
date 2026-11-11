@@ -82,6 +82,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -597,6 +598,9 @@ class MainActivity : FragmentActivity() {
                 val bottomInsetDp = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
                 val navController = rememberNavController()
+                // One holder shared by all primary destinations so tab state survives
+                // when inactive root content leaves composition.
+                val rootDestinationStateHolder = rememberSaveableStateHolder()
 
                 LaunchedEffect(Unit) {
                     val lastSeenVersion = dataStore.data.first()[LastSeenVersionKey] ?: ""
@@ -1324,6 +1328,7 @@ class MainActivity : FragmentActivity() {
                                 ) {
                                     navigationBuilder(
                                         navController = navController,
+                                        rootDestinationStateHolder = rootDestinationStateHolder,
                                         scrollBehavior = topAppBarScrollBehavior,
                                         latestVersionName = latestVersionName,
                                         activity = this@MainActivity,
