@@ -36,7 +36,8 @@ concurrency:
 jobs:
   build:
     # perf/* branches run on push; this prevents a duplicate run for their PR event.
-    if: ${{ github.event_name == 'push' || !startsWith(github.head_ref, 'perf/') }}
+    # A [tests-only] draft PR validates regression tests without also assembling an APK.
+    if: ${{ github.event_name == 'push' || (!startsWith(github.head_ref, 'perf/') && !contains(github.event.pull_request.title, '[tests-only]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -99,7 +100,8 @@ jobs:
   # Keep correctness tests available without charging every PR build another
   # test compilation/execution pass (historically about 5m 40s).
   unit-tests:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_unit_tests }}
+    # The dedicated destination-overlap PR always runs tests; other PRs keep the quota-saving opt-in path.
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && github.head_ref == 'fix/navhost-tab-overlap') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
