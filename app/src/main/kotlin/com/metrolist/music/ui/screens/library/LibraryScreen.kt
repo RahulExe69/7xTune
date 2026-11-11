@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,6 +18,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,8 +41,18 @@ import com.metrolist.music.utils.rememberEnumPreference
 fun LibraryScreen() {
     val navController = LocalNavController.current
     var filterType by rememberEnumPreference(ChipSortTypeKey, LibraryFilter.LIBRARY)
-    var libraryViewType by rememberEnumPreference(AlbumViewTypeKey, LibraryViewType.LIST)
-    var playlistViewType by rememberEnumPreference(PlaylistViewTypeKey, LibraryViewType.GRID)
+    val libraryViewTypePreference = rememberEnumPreference(AlbumViewTypeKey, LibraryViewType.LIST)
+    val playlistViewTypePreference = rememberEnumPreference(PlaylistViewTypeKey, LibraryViewType.GRID)
+    var libraryViewType by rememberSaveable { mutableStateOf(libraryViewTypePreference.value) }
+    var playlistViewType by rememberSaveable { mutableStateOf(playlistViewTypePreference.value) }
+
+    // Update the visible toggle immediately; DataStore persistence is asynchronous.
+    LaunchedEffect(libraryViewTypePreference.value) {
+        libraryViewType = libraryViewTypePreference.value
+    }
+    LaunchedEffect(playlistViewTypePreference.value) {
+        playlistViewType = playlistViewTypePreference.value
+    }
 
     // The category selector belongs to the Library screen chrome, not to a
     // category's scrolling content. Keep it pinned below the screen toolbar.
@@ -53,7 +62,6 @@ fun LibraryScreen() {
         modifier =
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars)
                 .background(SevenXTunePalette.Midnight),
     ) {
         LibraryFilterBar(
@@ -83,7 +91,10 @@ fun LibraryScreen() {
                             navController = navController,
                             filterContent = filterContent,
                             viewType = libraryViewType,
-                            onViewTypeChange = { libraryViewType = it },
+                            onViewTypeChange = {
+                                libraryViewType = it
+                                libraryViewTypePreference.value = it
+                            },
                         )
 
                     LibraryFilter.PLAYLISTS ->
@@ -91,7 +102,10 @@ fun LibraryScreen() {
                             navController = navController,
                             filterContent = filterContent,
                             viewType = playlistViewType,
-                            onViewTypeChange = { playlistViewType = it },
+                            onViewTypeChange = {
+                                playlistViewType = it
+                                playlistViewTypePreference.value = it
+                            },
                         )
 
                     LibraryFilter.SONGS ->
