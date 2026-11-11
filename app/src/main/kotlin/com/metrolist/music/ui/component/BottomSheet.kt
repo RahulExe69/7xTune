@@ -30,6 +30,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,10 +48,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.constants.NavigationBarAnimationSpec
+import com.metrolist.music.ui.player.bottomSheetTransitionAlphas
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.pow
 
 /**
  * Bottom Sheet
@@ -67,12 +68,11 @@ fun BottomSheet(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    
+
     Box(
         modifier = modifier
             .graphicsLayer {
-                // background fades during about 10%-61% progress
-                alpha = (1.4f * (state.progress.coerceAtLeast(0.1f) - 0.1f).pow(0.5f)).coerceIn(0f, 1f)
+                alpha = bottomSheetTransitionAlphas(state.progress).background
             }
             .fillMaxSize(),
         content = background
@@ -94,7 +94,7 @@ fun BottomSheet(
                 detectVerticalDragGestures(
                     onVerticalDrag = { change, dragAmount ->
                         velocityTracker.addPointerInputChange(change)
-                        state.dispatchRawDelta(dragAmount)
+                        state.dispatchSheetDragDelta(dragAmount)
                     },
                     onDragCancel = {
                         velocityTracker.resetTracking()
@@ -131,12 +131,12 @@ fun BottomSheet(
         }
 
         // main content
-        if (!state.isCollapsed) {
+        if (state.isExpandedOrTransitioning) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                        alpha = bottomSheetTransitionAlphas(state.progress).expandedContent
                     },
                 content = content
             )
@@ -147,7 +147,7 @@ fun BottomSheet(
                 modifier =
                 Modifier
                     .graphicsLayer {
-                        alpha = 1f - (state.progress * 4).coerceAtMost(1f)
+                        alpha = bottomSheetTransitionAlphas(state.progress).collapsedContent
                     }.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -169,7 +169,24 @@ class BottomSheetState(
     private val animatable: Animatable<Dp, AnimationVector1D>,
     private val onAnchorChanged: (Int) -> Unit,
     val collapsedBound: Dp,
+    initiallyExpanded: Boolean,
 ) : DraggableState by draggableState {
+    private val expandedSurfaceVisibility = mutableStateOf(initiallyExpanded)
+
+    /**
+     * Changes only when an expansion/collapse operation starts or settles.
+     * Unlike [progress], reading this does not recompose the app on every frame.
+     */
+    val isExpandedOrTransitioning: Boolean
+        get() = expandedSurfaceVisibility.value
+
+    /** Marks expanded content visible as soon as the user starts dragging upward. */
+    fun dispatchSheetDragDelta(delta: Float) {
+        if (delta < 0f) {
+            expandedSurfaceVisibility.value = true
+        }
+        dispatchRawDelta(delta)
+    }
     val dismissedBound: Dp
         get() = animatable.lowerBound!!
 
@@ -198,10 +215,12 @@ class BottomSheetState(
         onAnchorChanged(collapsedAnchor)
         coroutineScope.launch {
             animatable.animateTo(collapsedBound, animationSpec)
+            expandedSurfaceVisibility.value = false
         }
     }
 
     fun expand(animationSpec: AnimationSpec<Dp>) {
+        expandedSurfaceVisibility.value = true
         onAnchorChanged(expandedAnchor)
         coroutineScope.launch {
             animatable.animateTo(animatable.upperBound!!, animationSpec)
@@ -228,12 +247,14 @@ class BottomSheetState(
         onAnchorChanged(dismissedAnchor)
         coroutineScope.launch {
             animatable.animateTo(animatable.lowerBound!!)
+            expandedSurfaceVisibility.value = false
         }
     }
     
     fun snapTo(value: Dp) {
         coroutineScope.launch {
             animatable.snapTo(value)
+            expandedSurfaceVisibility.value = value > collapsedBound
         }
     }
 
@@ -369,7 +390,8 @@ fun rememberBottomSheetState(
             onAnchorChanged = { previousAnchor = it },
             coroutineScope = coroutineScope,
             animatable = animatable,
-            collapsedBound = collapsedBound
+            collapsedBound = collapsedBound,
+            initiallyExpanded = previousAnchor == expandedAnchor,
         )
     }
 }
