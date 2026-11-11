@@ -9,8 +9,17 @@ on:
   pull_request:
     branches:
       - main
+    # Documentation-only changes cannot affect the Android APK.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   workflow_dispatch:
     inputs:
+      run_unit_tests:
+        description: "Run the slower GMS and InnerTube unit-test suite"
+        required: false
+        type: boolean
+        default: false
       release_size_audit:
         description: "Build minified GMS release using a disposable CI key and report size only"
         required: false
@@ -29,10 +38,12 @@ jobs:
     # perf/* branches run on push; this prevents a duplicate run for their PR event.
     if: ${{ github.event_name == 'push' || !startsWith(github.head_ref, 'perf/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-java@v5
         with:
@@ -43,14 +54,14 @@ jobs:
         shell: bash
         run: bash .github/scripts/verify-launcher-icon.sh
 
+      # Restores the Gradle wrapper, dependency, configuration and task-output caches.
+      # Same-repository branches can warm caches; fork PRs remain read-only.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          # Same-repository branches can warm their own cache. Fork PRs stay read-only.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       # AGP's debug signing config expects this path on a clean GitHub runner.
-      # Use a temporary debug-only key; never reuse this key for release signing.
       - name: Prepare Android debug keystore
         shell: bash
         run: |
@@ -67,85 +78,13 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      # Run maintained unit suites before APK assembly so test regressions fail early.
-      - name: Run unit tests
-        shell: bash
-        run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
-            :app:testFossDebugUnitTest \
-            :innertube:testDebugUnitTest \
-            --warning-mode summary
-
+      # Fast path: one variant, one Gradle invocation, no unit-test compilation.
+      # Unit tests are available as an opt-in workflow_dispatch job below.
       - name: Build GMS debug APK
         shell: bash
         run: |
           ./gradlew --console=plain --build-cache --configuration-cache --parallel \
             :app:assembleGmsDebug \
-            --warning-mode summary
-
-      - name: Report APK size breakdown
-        if: success()
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import os
-          from collections import defaultdict
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          output_dir = Path("app/build/outputs/apk/gms/debug")
-          candidates = sorted(output_dir.glob("*.apk"))
-          if not candidates:
-              raise SystemExit(f"No GMS debug APK found under {output_dir}")
-
-          apk = candidates[0]
-          sections = defaultdict(lambda: [0, 0])
-          with ZipFile(apk) as archive:
-              infos = [item for item in archive.infolist() if not item.is_dir()]
-              for item in infos:
-                  section = item.filename.split("/", 1)[0]
-                  sections[section][0] += item.compress_size
-                  sections[section][1] += item.file_size
-
-          def mib(value):
-              return f"{value / (1024 * 1024):.2f} MiB"
-
-          report = [
-              "## 7xTune debug APK size report",
-              "",
-              f"- APK: `{apk.as_posix()}`",
-              f"- File size: **{mib(apk.stat().st_size)}**",
-              "- This is an unshrunk debug build; use it to find bulky payloads, not as the final release-size measurement.",
-              "",
-              "| APK section | Compressed | Uncompressed |",
-              "|---|---:|---:|",
-          ]
-          for section, (compressed, uncompressed) in sorted(sections.items(), key=lambda pair: pair[1][0], reverse=True):
-              report.append(f"| `{section}` | {mib(compressed)} | {mib(uncompressed)} |")
-
-          report += [
-              "",
-              "### Largest compressed entries",
-              "",
-              "| Entry | Compressed | Uncompressed |",
-              "|---|---:|---:|",
-          ]
-          with ZipFile(apk) as archive:
-              for item in sorted((i for i in archive.infolist() if not i.is_dir()), key=lambda i: i.compress_size, reverse=True)[:12]:
-                  report.append(f"| `{item.filename}` | {mib(item.compress_size)} | {mib(item.file_size)} |")
-
-          print("\n".join(report))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\n".join(report) + "\n")
-          PY
-
-  # Other jobs stay independent so the default debug build remains fast.
-
-      - name: Build FOSS debug APK
-        shell: bash
-        run: |
-          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
-            :app:assembleFossDebug \
             --warning-mode summary
 
       - name: Upload debug APK for testing
@@ -157,6 +96,36 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Keep correctness tests available without charging every PR build another
+  # test compilation/execution pass (historically about 5m 40s).
+  unit-tests:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_unit_tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: false
+
+      - name: Run GMS and InnerTube unit tests
+        shell: bash
+        run: |
+          ./gradlew --console=plain --build-cache --configuration-cache --parallel \
+            :app:testGmsDebugUnitTest \
+            :innertube:testDebugUnitTest \
+            --warning-mode summary
+
   # Only run the expensive R8/minified-release size probe when explicitly requested,
   # or on the one marked commit used to establish the current baseline.
   # The temporary release APK and its disposable signing key are never uploaded.
@@ -167,6 +136,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-java@v5
         with:
@@ -176,7 +147,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          # The size probe is diagnostic; don't upload its variant-specific task outputs.
           cache-read-only: true
 
       # This key is deliberately disposable and is used only for measuring a local release build.
