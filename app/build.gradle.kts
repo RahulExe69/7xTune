@@ -263,6 +263,8 @@ dependencies {
 
     implementation(libs.activity)
     implementation(libs.hilt.navigation)
+    // Navigation 2.10.2 fixes the skipped-transition SizeTransform clipping bug.
+    implementation(libs.navigation.compose)
     implementation(libs.datastore)
 
     implementation(libs.compose.runtime)
