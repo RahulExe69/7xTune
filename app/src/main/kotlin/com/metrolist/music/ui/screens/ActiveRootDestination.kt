@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -33,10 +33,10 @@ internal fun isActiveRootDestination(
 internal fun ActiveRootDestination(
     navController: NavHostController,
     entry: NavBackStackEntry,
+    saveableStateHolder: SaveableStateHolder,
     content: @Composable () -> Unit,
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
-    val saveableStateHolder = rememberSaveableStateHolder()
 
     if (isActiveRootDestination(entry.id, currentEntry?.id)) {
         saveableStateHolder.SaveableStateProvider(entry.id) {
