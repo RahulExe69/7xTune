@@ -47,10 +47,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.constants.NavigationBarAnimationSpec
+import com.metrolist.music.ui.player.bottomSheetTransitionAlphas
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.pow
 
 /**
  * Bottom Sheet
@@ -67,12 +67,12 @@ fun BottomSheet(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    
+    val transitionAlphas = bottomSheetTransitionAlphas(state.progress)
+
     Box(
         modifier = modifier
             .graphicsLayer {
-                // background fades during about 10%-61% progress
-                alpha = (1.4f * (state.progress.coerceAtLeast(0.1f) - 0.1f).pow(0.5f)).coerceIn(0f, 1f)
+                alpha = transitionAlphas.background
             }
             .fillMaxSize(),
         content = background
@@ -131,12 +131,12 @@ fun BottomSheet(
         }
 
         // main content
-        if (!state.isCollapsed) {
+        if (transitionAlphas.expandedContent > 0f) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
+                        alpha = transitionAlphas.expandedContent
                     },
                 content = content
             )
@@ -147,7 +147,7 @@ fun BottomSheet(
                 modifier =
                 Modifier
                     .graphicsLayer {
-                        alpha = 1f - (state.progress * 4).coerceAtMost(1f)
+                        alpha = transitionAlphas.collapsedContent
                     }.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
