@@ -730,10 +730,8 @@ class MainActivity : FragmentActivity() {
 
                 // Keep one progress value for every player/app-chrome layer. This avoids
                 // independent visibility conditions fighting during sheet expansion/collapse.
-                val playerTransitionAlphas = bottomSheetTransitionAlphas(playerBottomSheetState.progress)
-                val appChromeAlpha = playerTransitionAlphas.appChrome
                 val isPlayerExpandedOrTransitioning =
-                    playerTransitionAlphas.expandedContent > 0f
+                    playerBottomSheetState.isExpandedOrTransitioning
                 val isImmersiveRoute =
                     currentRoute == Screens.Pulse.route || inSettingsScreen
                 val shouldShowMiniPlayer =
@@ -744,9 +742,10 @@ class MainActivity : FragmentActivity() {
                         isExpandedOrTransitioning = isPlayerExpandedOrTransitioning,
                     )
 
-                // Remove the dock only once its shared fade has effectively completed.
+                // Keep the dock composed until the fully expanded anchor; its alpha is
+                // updated independently in the graphics layer during the gesture.
                 val shouldShowAppNavigation =
-                    shouldShowNavigationBar && appChromeAlpha > 0.02f
+                    shouldShowNavigationBar && !playerBottomSheetState.isExpanded
 
                 val playerAwareWindowInsets =
                     remember(
@@ -947,7 +946,7 @@ class MainActivity : FragmentActivity() {
                                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
                             ) {
                                 Row(
-                                    modifier = Modifier.graphicsLayer { alpha = appChromeAlpha },
+                                    modifier = Modifier.graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                 ) {
                                     TopAppBar(
                                         title = {
@@ -1162,7 +1161,7 @@ class MainActivity : FragmentActivity() {
                                                 Modifier
                                                     .align(Alignment.BottomCenter)
                                                     .height(bottomInset + navPadding)
-                                                    .graphicsLayer { alpha = appChromeAlpha },
+                                                    .graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                         )
                                     }
 
@@ -1173,8 +1172,7 @@ class MainActivity : FragmentActivity() {
                                                 .align(Alignment.BottomCenter)
                                                 .height(bottomInsetDp)
                                                 .graphicsLayer {
-                                                    alpha =
-                                                        appChromeAlpha *
+                                                    alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome *
                                                             if (useNewMiniPlayerDesign && !shouldShowNavigationBar) 0f else 1f
                                                 }.background(baseBg),
                                     )
@@ -1196,8 +1194,7 @@ class MainActivity : FragmentActivity() {
                                             .height(bottomInsetDp)
                                             // Use graphicsLayer for background color changes
                                             .graphicsLayer {
-                                                alpha =
-                                                    appChromeAlpha *
+                                                alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome *
                                                         if (useNewMiniPlayerDesign && !shouldShowNavigationBar) 0f else 1f
                                             }.background(baseBg),
                                 )
@@ -1244,7 +1241,7 @@ class MainActivity : FragmentActivity() {
 
                             if (showRail && currentRoute != "wrapped" && shouldShowAppNavigation) {
                                 AppNavigationRail(
-                                    modifier = Modifier.graphicsLayer { alpha = appChromeAlpha },
+                                    modifier = Modifier.graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                     navigationItems = navigationItems,
                                     currentRoute = currentRoute,
                                     onItemClick = onRailItemClick,
