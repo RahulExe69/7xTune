@@ -30,6 +30,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -169,7 +170,16 @@ class BottomSheetState(
     private val animatable: Animatable<Dp, AnimationVector1D>,
     private val onAnchorChanged: (Int) -> Unit,
     val collapsedBound: Dp,
+    initiallyExpanded: Boolean,
 ) : DraggableState by draggableState {
+    private val expandedSurfaceVisibility = mutableStateOf(initiallyExpanded)
+
+    /**
+     * Changes only when an expansion/collapse operation starts or settles.
+     * Unlike [progress], reading this does not recompose the app on every frame.
+     */
+    val isExpandedOrTransitioning: Boolean
+        get() = expandedSurfaceVisibility.value
     val dismissedBound: Dp
         get() = animatable.lowerBound!!
 
@@ -198,10 +208,12 @@ class BottomSheetState(
         onAnchorChanged(collapsedAnchor)
         coroutineScope.launch {
             animatable.animateTo(collapsedBound, animationSpec)
+            expandedSurfaceVisibility.value = false
         }
     }
 
     fun expand(animationSpec: AnimationSpec<Dp>) {
+        expandedSurfaceVisibility.value = true
         onAnchorChanged(expandedAnchor)
         coroutineScope.launch {
             animatable.animateTo(animatable.upperBound!!, animationSpec)
@@ -228,12 +240,14 @@ class BottomSheetState(
         onAnchorChanged(dismissedAnchor)
         coroutineScope.launch {
             animatable.animateTo(animatable.lowerBound!!)
+            expandedSurfaceVisibility.value = false
         }
     }
     
     fun snapTo(value: Dp) {
         coroutineScope.launch {
             animatable.snapTo(value)
+            expandedSurfaceVisibility.value = value > collapsedBound
         }
     }
 
@@ -369,7 +383,8 @@ fun rememberBottomSheetState(
             onAnchorChanged = { previousAnchor = it },
             coroutineScope = coroutineScope,
             animatable = animatable,
-            collapsedBound = collapsedBound
+            collapsedBound = collapsedBound,
+            initiallyExpanded = previousAnchor == expandedAnchor,
         )
     }
 }
