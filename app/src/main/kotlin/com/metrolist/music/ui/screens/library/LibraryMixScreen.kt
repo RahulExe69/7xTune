@@ -187,25 +187,25 @@ fun LibraryMixScreen(
     val shortcuts =
         buildList {
             if (showLiked && matchesNormalizedQuery(normalizedQuery, likedLabel)) {
-                add(LibraryShortcut("likedPlaylist", R.drawable.favorite_border, likedLabel, "auto_playlist/liked"))
+                add(LibraryShortcut("shortcut:liked", R.drawable.favorite_border, likedLabel, "auto_playlist/liked"))
             }
             if (showDownloaded && matchesNormalizedQuery(normalizedQuery, downloadedLabel)) {
-                add(LibraryShortcut("downloadedPlaylist", R.drawable.offline, downloadedLabel, "auto_playlist/downloaded"))
+                add(LibraryShortcut("shortcut:downloaded", R.drawable.offline, downloadedLabel, "auto_playlist/downloaded"))
             }
             if (matchesNormalizedQuery(normalizedQuery, historyLabel)) {
-                add(LibraryShortcut("historyShortcut", R.drawable.history, historyLabel, "history"))
+                add(LibraryShortcut("shortcut:history", R.drawable.history, historyLabel, "history"))
             }
             if (showCached && matchesNormalizedQuery(normalizedQuery, cachedLabel)) {
-                add(LibraryShortcut("cachedPlaylist", R.drawable.cached, cachedLabel, "cache_playlist/cached"))
+                add(LibraryShortcut("shortcut:cached", R.drawable.cached, cachedLabel, "cache_playlist/cached"))
             }
             if (matchesNormalizedQuery(normalizedQuery, statsLabel)) {
-                add(LibraryShortcut("statsShortcut", R.drawable.stats, statsLabel, "stats"))
+                add(LibraryShortcut("shortcut:stats", R.drawable.stats, statsLabel, "stats"))
             }
             if (showTop && matchesNormalizedQuery(normalizedQuery, topLabel)) {
-                add(LibraryShortcut("TopPlaylist", R.drawable.trending_up, topLabel, "top_playlist/$topSize"))
+                add(LibraryShortcut("shortcut:top", R.drawable.trending_up, topLabel, "top_playlist/$topSize"))
             }
             if (showUploaded && matchesNormalizedQuery(normalizedQuery, uploadedLabel)) {
-                add(LibraryShortcut("uploadedPlaylist", R.drawable.playlist_add, uploadedLabel, "auto_playlist/uploaded"))
+                add(LibraryShortcut("shortcut:uploaded", R.drawable.playlist_add, uploadedLabel, "auto_playlist/uploaded"))
             }
         }
 
@@ -444,7 +444,7 @@ fun LibraryMixScreen(
                         items(
                             items = shortcuts,
                             key = { it.key },
-                            contentType = { CONTENT_TYPE_HEADER },
+                            contentType = { "library-shortcut" },
                         ) { shortcut ->
                             PulseLibraryShortcutRow(
                                 iconRes = shortcut.iconRes,
@@ -685,7 +685,7 @@ fun LibraryMixScreen(
                         items(
                             items = shortcuts,
                             key = { it.key },
-                            contentType = { CONTENT_TYPE_HEADER },
+                            contentType = { "library-shortcut" },
                         ) { shortcut ->
                             PulseLibraryShortcutTile(
                                 iconRes = shortcut.iconRes,
