@@ -63,7 +63,7 @@ fun LibrarySearchHeader(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
                 .clip(shape)
                 .background(SevenXTunePalette.Surface.copy(alpha = 0.82f))
                 .border(
