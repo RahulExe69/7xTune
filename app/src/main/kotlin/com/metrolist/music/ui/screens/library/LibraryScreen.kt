@@ -102,7 +102,7 @@ fun LibraryScreen() {
     val categoryInsets =
         fullInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     val childInsets =
-        fullInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+        fullInsets.only(WindowInsetsSides.Bottom)
 
     Column(
         modifier =
