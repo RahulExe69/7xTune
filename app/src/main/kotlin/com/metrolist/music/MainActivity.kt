@@ -728,8 +728,8 @@ class MainActivity : FragmentActivity() {
                 val playerReady by playerReadyState
                 val activePlayerConnection = if (playerReady) playerConnection else null
 
-                // Keep one progress value for every player/app-chrome layer. This avoids
-                // independent visibility conditions fighting during sheet expansion/collapse.
+                // Keep route-level visibility independent from per-frame animation updates.
+                // The sheet's retained expansion flag changes only when a transition settles.
                 val isPlayerExpandedOrTransitioning =
                     playerBottomSheetState.isExpandedOrTransitioning
                 val isImmersiveRoute =
