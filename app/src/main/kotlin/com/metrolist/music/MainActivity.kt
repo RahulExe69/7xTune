@@ -184,6 +184,8 @@ import com.metrolist.music.ui.component.ForceUpdateDialog
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.player.BottomSheetPlayer
+import com.metrolist.music.ui.player.bottomSheetTransitionAlphas
+import com.metrolist.music.ui.player.shouldShowPlayerSheet
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.navigationBuilder
 import com.metrolist.music.ui.screens.settings.ChangelogScreen
@@ -730,16 +732,22 @@ class MainActivity : FragmentActivity() {
                 val playerReady by playerReadyState
                 val activePlayerConnection = if (playerReady) playerConnection else null
 
-                // The mini-player is intentionally suppressed on immersive Pulse and all
-                // Settings routes; this prevents it from flashing during destination changes.
+                // Keep route-level visibility independent from per-frame animation updates.
+                // The sheet's retained expansion flag changes only when a transition settles.
+                val isPlayerExpandedOrTransitioning =
+                    playerBottomSheetState.isExpandedOrTransitioning
+                val isImmersiveRoute =
+                    currentRoute == Screens.Pulse.route || inSettingsScreen
                 val shouldShowMiniPlayer =
-                    activePlayerConnection != null &&
-                        currentRoute != "wrapped" &&
-                        currentRoute != Screens.Pulse.route &&
-                        !inSettingsScreen
+                    shouldShowPlayerSheet(
+                        isPlayerReady = activePlayerConnection != null,
+                        alwaysHidden = currentRoute == "wrapped",
+                        hideCollapsedOnRoute = isImmersiveRoute,
+                        isExpandedOrTransitioning = isPlayerExpandedOrTransitioning,
+                    )
 
-                // Expanded Now Playing owns the whole viewport. Navigation is composed only
-                // when it is actually available, avoiding the delayed hide flash.
+                // Keep the dock composed until the fully expanded anchor; its alpha is
+                // updated independently in the graphics layer during the gesture.
                 val shouldShowAppNavigation =
                     shouldShowNavigationBar && !playerBottomSheetState.isExpanded
 
@@ -851,17 +859,14 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
-
-                LaunchedEffect(navBackStackEntry, listenTogetherInTopBar) {
-                    val currentRoute = navBackStackEntry?.destination?.route
-                    val isListenTogetherScreen =
-                        currentRoute == Screens.ListenTogether.route ||
-                            currentRoute == "listen_together_from_topbar"
-                    shouldShowTopBar = currentRoute in topLevelScreens &&
+                val isListenTogetherTopBarRoute =
+                    currentRoute == Screens.ListenTogether.route ||
+                        currentRoute == "listen_together_from_topbar"
+                val shouldShowTopBar =
+                    currentRoute != null &&
+                        currentRoute in topLevelScreens &&
                         currentRoute != Screens.Pulse.route &&
-                        !(isListenTogetherScreen && listenTogetherInTopBar)
-                }
+                        !(isListenTogetherTopBarRoute && listenTogetherInTopBar)
 
                 val coroutineScope = rememberCoroutineScope()
                 var sharedSong: SongItem? by remember {
@@ -944,7 +949,9 @@ class MainActivity : FragmentActivity() {
                                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
                             ) {
-                                Row {
+                                Row(
+                                    modifier = Modifier.graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
+                                ) {
                                     TopAppBar(
                                         title = {
                                             if (currentRoute == Screens.Home.route) {
@@ -1157,7 +1164,8 @@ class MainActivity : FragmentActivity() {
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.BottomCenter)
-                                                    .height(bottomInset + navPadding),
+                                                    .height(bottomInset + navPadding)
+                                                    .graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                         )
                                     }
 
@@ -1168,15 +1176,8 @@ class MainActivity : FragmentActivity() {
                                                 .align(Alignment.BottomCenter)
                                                 .height(bottomInsetDp)
                                                 .graphicsLayer {
-                                                    val progress = playerBottomSheetState.progress
-                                                    alpha =
-                                                        if (progress > 0f ||
-                                                            (useNewMiniPlayerDesign && !shouldShowNavigationBar)
-                                                        ) {
-                                                            0f
-                                                        } else {
-                                                            1f
-                                                        }
+                                                    alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome *
+                                                            if (useNewMiniPlayerDesign && !shouldShowNavigationBar) 0f else 1f
                                                 }.background(baseBg),
                                     )
                                 }
@@ -1197,9 +1198,8 @@ class MainActivity : FragmentActivity() {
                                             .height(bottomInsetDp)
                                             // Use graphicsLayer for background color changes
                                             .graphicsLayer {
-                                                val progress = playerBottomSheetState.progress
-                                                alpha =
-                                                    if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
+                                                alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome *
+                                                        if (useNewMiniPlayerDesign && !shouldShowNavigationBar) 0f else 1f
                                             }.background(baseBg),
                                 )
                             }
@@ -1245,6 +1245,7 @@ class MainActivity : FragmentActivity() {
 
                             if (showRail && currentRoute != "wrapped" && shouldShowAppNavigation) {
                                 AppNavigationRail(
+                                    modifier = Modifier.graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                     navigationItems = navigationItems,
                                     currentRoute = currentRoute,
                                     onItemClick = onRailItemClick,
