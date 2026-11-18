@@ -267,6 +267,10 @@ object Updater {
         }
     }
 
+    /** Keeps legacy UI callers from offering an asset that cannot be verified. */
+    fun getDownloadUrlForCurrentVariant(releaseInfo: ReleaseInfo): String? =
+        getAssetForCurrentVariant(releaseInfo)?.downloadUrl
+
     /**
      * Check whether the latest public release is newer than this installation.
      * The caller can force a fresh GitHub check for startup/force-update behavior.
