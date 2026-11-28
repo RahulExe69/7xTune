@@ -10,9 +10,9 @@ An Android music player built around YouTube Music, with discovery, a personal l
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/RahulExe69/7xTune?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune/releases)
-[![License](https://img.shields.io/github/license/RahulExe69/7xTune?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/RahulExe69/7xTune/total?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune/releases)
+[![Latest release](https://img.shields.io/github/v/release/RahulExe69/7xTune-Release?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune-Release/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune/blob/main/LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/RahulExe69/7xTune-Release/total?style=for-the-badge&labelColor=0d1117)](https://github.com/RahulExe69/7xTune-Release/releases)
 
 <br/>
 
@@ -124,13 +124,13 @@ Contributions and feedback are welcome. If you find a problem, please include cl
 
 <h1><a id="download"></a>Download 7xTune</h1>
 
-Get official 7xTune builds from the project's GitHub Releases page.
+Get official 7xTune APKs from the dedicated [7xTune-Release repository](https://github.com/RahulExe69/7xTune-Release). The source code and development happen in the [main 7xTune repository](https://github.com/RahulExe69/7xTune).
 
-<a href="https://github.com/RahulExe69/7xTune/releases">
+<a href="https://github.com/RahulExe69/7xTune-Release/releases">
   <img src="assets/badges/github-stable.svg" alt="Download stable 7xTune release from GitHub" height="100" />
 </a>
 
-<a href="https://github.com/RahulExe69/7xTune/releases">
+<a href="https://github.com/RahulExe69/7xTune-Release/releases">
   <img src="assets/badges/github-nightly.svg" alt="Find 7xTune nightly builds on GitHub" height="100" />
 </a>
 
@@ -164,7 +164,7 @@ Please [open an issue](https://github.com/RahulExe69/7xTune/issues) and include 
 
 ### Where can I find releases and updates?
 
-Use the [GitHub Releases page](https://github.com/RahulExe69/7xTune/releases) for available builds and release notes.
+Use the [GitHub Releases page](https://github.com/RahulExe69/7xTune-Release/releases) for available builds and release notes.
 
 ---
 
