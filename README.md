@@ -21,7 +21,7 @@ An Android music player built around YouTube Music, with discovery, a personal l
 </div>
 
 > [!NOTE]
-> 7xTune is an independently maintained music player built on open-source software. It has its own identity and user-facing experience. Applicable copyright notices, license texts, and third-party notices remain in the repository.
+> 7xTune is an independently maintained open-source Android music player based on the [Metrolist](https://github.com/MetrolistGroup/Metrolist) project. It has its own identity, user-facing experience, and ongoing development. The original project and its contributors deserve credit for the upstream work that 7xTune builds upon. Applicable copyright notices, license texts, and third-party notices remain in the repository.
 
 > [!WARNING]
 > **Regional availability:** YouTube Music availability depends on your region. In unsupported regions, access may require a VPN or proxy connected to a supported region.
@@ -110,6 +110,16 @@ An Android music player built around YouTube Music, with discovery, a personal l
 
 ---
 
+## Project background & maintenance
+
+7xTune builds on the work of the [Metrolist project](https://github.com/MetrolistGroup/Metrolist) and the wider open-source ecosystem. This repository is maintained separately, with its own branding, release process, issue tracking, and product development.
+
+Ongoing maintenance includes improving the Android user experience, keeping playback and library behavior reliable, reviewing bug reports, maintaining builds and releases, and addressing security and compatibility issues as they arise.
+
+Contributions and feedback are welcome. If you find a problem, please include clear reproduction steps, the app version, and relevant logs so it can be investigated efficiently. Please never include passwords, access tokens, or private account information in an issue.
+
+---
+
 <div align="center">
 
 <h1><a id="download"></a>Download 7xTune</h1>
@@ -140,6 +150,10 @@ Get official 7xTune builds from the project's GitHub Releases page.
 
 No. 7xTune is an independent, community-built project and is not affiliated with or endorsed by YouTube, Google, or their affiliates.
 
+### Is 7xTune related to Metrolist?
+
+7xTune is based on the open-source [Metrolist project](https://github.com/MetrolistGroup/Metrolist). It is maintained separately and has its own branding and development. We acknowledge and appreciate the upstream project and its contributors.
+
 ### Why might playback be unavailable in my region?
 
 YouTube Music is not available everywhere. Availability depends on the service and your region; a VPN or proxy may be needed where the service is unsupported.
@@ -168,7 +182,7 @@ For help, bug reports, or feature discussions, visit the [7xTune repository](htt
 
 7xTune is an independent project and is not affiliated with, funded by, authorized by, or endorsed by YouTube, Google LLC, or their affiliates. YouTube, YouTube Music, Google, and other third-party names and marks belong to their respective owners.
 
-7xTune includes and modifies open-source software. Applicable copyright notices, license texts, and third-party notices remain in the repository. Review [LICENSE](LICENSE) and the relevant notices before redistributing the app or its source.
+7xTune is based on [Metrolist](https://github.com/MetrolistGroup/Metrolist) and includes and modifies open-source software. Applicable copyright notices, license texts, and third-party notices remain in the repository. Review [LICENSE](LICENSE) and the relevant notices before redistributing the app or its source.
 
 ---
 
