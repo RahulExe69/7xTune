@@ -219,6 +219,15 @@
 
     <string name="import_online">Import an M3U playlist</string>
     <string name="import_csv">Import a CSV playlist</string>
+    <string name="import_spotify_playlist">Import a Spotify playlist</string>
+    <string name="import_spotify_playlist_desc">Paste a public Spotify playlist link and add matching songs to a 7xTune playlist</string>
+    <string name="spotify_playlist_link">Spotify playlist link</string>
+    <string name="spotify_playlist_link_hint">https://open.spotify.com/playlist/…</string>
+    <string name="spotify_playlist_import_note">Public playlists only. You do not need to sign in to Spotify.</string>
+    <string name="spotify_playlist_link_required">Paste a Spotify playlist link to continue.</string>
+    <string name="spotify_playlist_importing">Fetching Spotify playlist…</string>
+    <string name="spotify_playlist_import_failed">Could not import this Spotify playlist. Check the link and try again.</string>
+    <string name="import_spotify_action">Import</string>
     <string name="playlist_unavailable">Playlist unavailable</string>
     <string name="playlist_created_locally">YouTube sync failed. Playlist created locally.</string>
     <string name="playlist_add_local_to_synced_note">NOTE: Adding local songs to synced or remote playlists is not supported. Any other combination is valid</string>
