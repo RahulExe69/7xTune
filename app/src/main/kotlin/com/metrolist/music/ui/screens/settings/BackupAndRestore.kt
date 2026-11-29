@@ -143,7 +143,7 @@ fun BackupAndRestore(
                     artists = track.artists.mapIndexed { artistIndex, artist ->
                         ArtistEntity(
                             id = "spotify-export-${playlist.name.hashCode()}-$index-$artistIndex",
-                            name = artist,
+                            name = Uri.encode(artist),
                         )
                     },
                 )
