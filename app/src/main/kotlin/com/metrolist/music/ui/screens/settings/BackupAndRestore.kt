@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -52,7 +53,9 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
+import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
@@ -61,6 +64,7 @@ import com.metrolist.music.ui.menu.AddToPlaylistDialogOnline
 import com.metrolist.music.ui.menu.CsvColumnMappingDialog
 import com.metrolist.music.ui.menu.CsvImportProgressDialog
 import com.metrolist.music.ui.menu.LoadingScreen
+import com.metrolist.music.playlistimport.SpotifyPlaylistImporter
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.viewmodels.BackupPreviewInfo
 import com.metrolist.music.viewmodels.BackupRestoreViewModel
@@ -82,6 +86,9 @@ fun BackupAndRestore(
     var showChoosePlaylistDialogOnline by rememberSaveable {
         mutableStateOf(false)
     }
+    var showSpotifyImportDialog by rememberSaveable { mutableStateOf(false) }
+    var spotifyPlaylistUrl by rememberSaveable { mutableStateOf("") }
+    var spotifyImportError by rememberSaveable { mutableStateOf<String?>(null) }
 
     var currentImportSong by rememberSaveable { mutableStateOf("") }
     var isProgressStarted by rememberSaveable {
@@ -109,6 +116,59 @@ fun BackupAndRestore(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val spotifyLinkRequired = stringResource(R.string.spotify_playlist_link_required)
+    val spotifyImportFailed = stringResource(R.string.spotify_playlist_import_failed)
+    val spotifyImportingLabel = stringResource(R.string.spotify_playlist_importing)
+
+    fun startSpotifyPlaylistImport() {
+        val link = spotifyPlaylistUrl.trim()
+        if (link.isBlank()) {
+            spotifyImportError = spotifyLinkRequired
+            return
+        }
+
+        showSpotifyImportDialog = false
+        spotifyImportError = null
+        isProgressStarted = true
+        progressPercentage = 0
+        currentImportSong = spotifyImportingLabel
+
+        coroutineScope.launch {
+            val result = SpotifyPlaylistImporter.loadPlaylist(link)
+            isProgressStarted = false
+
+            result.onSuccess { imported ->
+                importedTitle = imported.title
+                importedSongs.clear()
+                importedSongs.addAll(
+                    imported.tracks.mapIndexed { index, track ->
+                        Song(
+                            song = SongEntity(
+                                id = "spotify-import-$index",
+                                title = track.title,
+                            ),
+                            artists = track.artists.mapIndexed { artistIndex, artist ->
+                                ArtistEntity(
+                                    id = "spotify-import-$index-$artistIndex",
+                                    name = artist,
+                                )
+                            },
+                        )
+                    },
+                )
+
+                if (importedSongs.isNotEmpty()) {
+                    showChoosePlaylistDialogOnline = true
+                } else {
+                    spotifyImportError = spotifyImportFailed
+                    showSpotifyImportDialog = true
+                }
+            }.onFailure { error ->
+                spotifyImportError = error.message?.takeIf(String::isNotBlank) ?: spotifyImportFailed
+                showSpotifyImportDialog = true
+            }
+        }
+    }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -205,6 +265,15 @@ fun BackupAndRestore(
                         },
                     ),
                     Material3SettingsItem(
+                        title = { Text(stringResource(R.string.import_spotify_playlist)) },
+                        description = { Text(stringResource(R.string.import_spotify_playlist_desc)) },
+                        icon = painterResource(R.drawable.playlist_add),
+                        onClick = {
+                            spotifyImportError = null
+                            showSpotifyImportDialog = true
+                        },
+                    ),
+                    Material3SettingsItem(
                         title = { Text(stringResource(R.string.import_csv)) },
                         icon = painterResource(R.drawable.playlist_add),
                         onClick = {
@@ -231,6 +300,61 @@ fun BackupAndRestore(
             }
         },
     )
+
+    if (showSpotifyImportDialog) {
+        DefaultDialog(
+            onDismiss = {
+                showSpotifyImportDialog = false
+                spotifyImportError = null
+            },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.playlist_add),
+                    contentDescription = null,
+                )
+            },
+            title = { Text(stringResource(R.string.import_spotify_playlist)) },
+            buttons = {
+                TextButton(
+                    onClick = {
+                        showSpotifyImportDialog = false
+                        spotifyImportError = null
+                    },
+                ) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                TextButton(onClick = ::startSpotifyPlaylistImport) {
+                    Text(stringResource(R.string.import_spotify_action))
+                }
+            },
+        ) {
+            Text(
+                text = stringResource(R.string.spotify_playlist_import_note),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = spotifyPlaylistUrl,
+                onValueChange = {
+                    spotifyPlaylistUrl = it
+                    spotifyImportError = null
+                },
+                label = { Text(stringResource(R.string.spotify_playlist_link)) },
+                placeholder = { Text(stringResource(R.string.spotify_playlist_link_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            spotifyImportError?.let { message ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
 
     AddToPlaylistDialogOnline(
         isVisible = showChoosePlaylistDialogOnline,
