@@ -7,6 +7,7 @@
 
 package com.metrolist.music.playback
 
+import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -27,6 +28,7 @@ import android.media.audiofx.AudioEffect
 import com.metrolist.music.playback.audio.VolumeNormalizationAudioProcessor
 import com.metrolist.music.utils.safeDataStoreEdit
 import android.net.ConnectivityManager
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
@@ -553,6 +555,10 @@ class MusicService :
     var castConnectionHandler: CastConnectionHandler? = null
         private set
 
+    private var castPlaybackWakeLockJob: Job? = null
+    private var castPlaybackWakeLock: PowerManager.WakeLock? = null
+    private var castPlaybackWifiLock: WifiManager.WifiLock? = null
+
     private val screenStateReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(
@@ -755,6 +761,7 @@ class MusicService :
         playerVolume = MutableStateFlow((startupPrefs!![PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f))
 
         initializeCast()
+        observeCastPlaybackWakeLocks()
 
         // Collecting this flow activates the internal map that updates lyricsProviders in LyricsHelper
         lyricsHelper.preferred.collectLatest(scope) {}
@@ -4258,6 +4265,7 @@ class MusicService :
         isRunning = false
 
         if (!::player.isInitialized) {
+            stopObservingCastPlaybackWakeLocks()
             try {
                 scope.cancel()
             } catch (_: Exception) {
@@ -4279,6 +4287,7 @@ class MusicService :
         } catch (e: Exception) {
         }
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+        stopObservingCastPlaybackWakeLocks()
         castConnectionHandler?.release()
         if (dataStore.get(PersistentQueueKey, true)) {
             saveQueueToDisk()
@@ -4786,6 +4795,86 @@ class MusicService :
     /**
      * Initialize Google Cast support
      */
+    private fun observeCastPlaybackWakeLocks() {
+        val castHandler = castConnectionHandler ?: return
+        castPlaybackWakeLockJob?.cancel()
+        castPlaybackWakeLockJob =
+            scope.launch {
+                combine(
+                    castHandler.isCasting,
+                    castHandler.castIsPlaying,
+                    castHandler.castIsBuffering,
+                ) { isCasting, isPlaying, isBuffering ->
+                    shouldHoldCastPlaybackWakeLocks(
+                        isCasting = isCasting,
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering,
+                    )
+                }.distinctUntilChanged().collect { shouldHold ->
+                    updateCastPlaybackWakeLocks(shouldHold)
+                }
+            }
+    }
+
+    private fun stopObservingCastPlaybackWakeLocks() {
+        castPlaybackWakeLockJob?.cancel()
+        castPlaybackWakeLockJob = null
+        updateCastPlaybackWakeLocks(shouldHold = false)
+    }
+
+    @SuppressLint("WakelockTimeout")
+    private fun updateCastPlaybackWakeLocks(shouldHold: Boolean) {
+        if (!shouldHold) {
+            castPlaybackWakeLock?.takeIf { it.isHeld }?.let { lock ->
+                runCatching { lock.release() }
+                    .onFailure { Timber.tag("CastPlayback").w(it, "Failed to release Cast CPU wake lock") }
+            }
+            castPlaybackWifiLock?.takeIf { it.isHeld }?.let { lock ->
+                runCatching { lock.release() }
+                    .onFailure { Timber.tag("CastPlayback").w(it, "Failed to release Cast Wi-Fi lock") }
+            }
+            return
+        }
+
+        runCatching {
+            val wakeLock =
+                castPlaybackWakeLock
+                    ?: getSystemService<PowerManager>()
+                        ?.newWakeLock(
+                            PowerManager.PARTIAL_WAKE_LOCK,
+                            "$packageName:CastPlayback",
+                        )
+                        ?.apply { setReferenceCounted(false) }
+                        ?.also { castPlaybackWakeLock = it }
+            if (wakeLock != null && !wakeLock.isHeld) {
+                wakeLock.acquire()
+            }
+        }.onFailure {
+            Timber.tag("CastPlayback").w(it, "Failed to acquire Cast CPU wake lock")
+        }
+
+        runCatching {
+            val wifiLockMode =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+            val wifiLock =
+                castPlaybackWifiLock
+                    ?: applicationContext
+                        .getSystemService<WifiManager>()
+                        ?.createWifiLock(wifiLockMode, "$packageName:CastPlayback")
+                        ?.apply { setReferenceCounted(false) }
+                        ?.also { castPlaybackWifiLock = it }
+            if (wifiLock != null && !wifiLock.isHeld) {
+                wifiLock.acquire()
+            }
+        }.onFailure {
+            Timber.tag("CastPlayback").w(it, "Failed to acquire Cast Wi-Fi lock")
+        }
+    }
+
     private fun initializeCast() {
         if (dataStore.get(com.metrolist.music.constants.EnableGoogleCastKey, true)) {
             try {
