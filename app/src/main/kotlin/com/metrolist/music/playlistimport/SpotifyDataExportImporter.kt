@@ -42,7 +42,7 @@ internal object SpotifyDataExportImporter {
     private const val MAX_PLAYLISTS = 1_000
     private const val MAX_TRACKS_PER_PLAYLIST = 10_000
 
-    private val playlistFileName = Regex("""Playlist\\d+\\.json""", RegexOption.IGNORE_CASE)
+    private val playlistFileName = Regex("""Playlist\d+\.json""", RegexOption.IGNORE_CASE)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -133,9 +133,7 @@ internal object SpotifyDataExportImporter {
             )
         }
 
-        return playlists
-            .filter { it.tracks.isNotEmpty() }
-            .distinctBy { playlist -> playlist.name to playlist.tracks.hashCode() }
+        return playlists.filter { it.tracks.isNotEmpty() }
     }
 
     private fun parseJsonDocument(
