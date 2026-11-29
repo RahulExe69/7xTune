@@ -38,6 +38,7 @@ internal data class SpotifyExportPlaylist(
 internal object SpotifyDataExportImporter {
     private const val MAX_JSON_ENTRY_BYTES = 8 * 1024 * 1024
     private const val MAX_TOTAL_JSON_BYTES = 64 * 1024 * 1024
+    private const val MAX_TOTAL_ARCHIVE_BYTES = 128L * 1024 * 1024
     private const val MAX_PLAYLIST_FILES = 200
     private const val MAX_PLAYLISTS = 1_000
     private const val MAX_TRACKS_PER_PLAYLIST = 10_000
@@ -82,6 +83,7 @@ internal object SpotifyDataExportImporter {
         val playlists = mutableListOf<SpotifyExportPlaylist>()
         var playlistFilesRead = 0
         var totalJsonBytes = 0L
+        var totalArchiveBytes = 0L
         var foundSupportedFile = false
 
         ZipInputStream(input).use { zip ->
@@ -97,6 +99,10 @@ internal object SpotifyDataExportImporter {
                 val isLibraryFile = baseName.equals("YourLibrary.json", ignoreCase = true)
 
                 if (!isPlaylistFile && !isLibraryFile) {
+                    totalArchiveBytes += discardEntry(zip, MAX_TOTAL_ARCHIVE_BYTES - totalArchiveBytes)
+                    if (totalArchiveBytes > MAX_TOTAL_ARCHIVE_BYTES) {
+                        throw IOException("The selected ZIP expands beyond the safe import limit.")
+                    }
                     zip.closeEntry()
                     continue
                 }
@@ -111,8 +117,12 @@ internal object SpotifyDataExportImporter {
 
                 val bytes = readLimited(zip, MAX_JSON_ENTRY_BYTES)
                 totalJsonBytes += bytes.size
+                totalArchiveBytes += bytes.size
                 if (totalJsonBytes > MAX_TOTAL_JSON_BYTES) {
                     throw IOException("The Spotify playlist data is too large to import in one pass.")
+                }
+                if (totalArchiveBytes > MAX_TOTAL_ARCHIVE_BYTES) {
+                    throw IOException("The selected ZIP expands beyond the safe import limit.")
                 }
 
                 val parsed = parseJsonDocument(
@@ -153,6 +163,9 @@ internal object SpotifyDataExportImporter {
 
         val playlists = rootObject["playlists"] as? JsonArray
         if (playlists != null) {
+            if (playlists.size > MAX_PLAYLISTS) {
+                throw IOException("The Spotify export contains too many playlists to import safely.")
+            }
             return playlists.mapIndexedNotNull { index, element ->
                 val playlist = element as? JsonObject ?: return@mapIndexedNotNull null
                 parsePlaylist(playlist, fallbackName = "Spotify playlist ${index + 1}")
@@ -269,6 +282,20 @@ internal object SpotifyDataExportImporter {
         (this[key] as? JsonArray)
             ?.mapNotNull { (it as? JsonObject)?.string("name")?.trim()?.takeIf(String::isNotBlank) }
             .orEmpty()
+
+    private fun discardEntry(input: InputStream, maxBytes: Long): Long {
+        val buffer = ByteArray(8 * 1024)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > maxBytes) {
+                throw IOException("The selected ZIP expands beyond the safe import limit.")
+            }
+        }
+        return total
+    }
 
     private fun readLimited(input: InputStream, maxBytes: Int): ByteArray {
         val output = ByteArrayOutputStream()
