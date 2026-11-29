@@ -374,11 +374,7 @@ fun AddToPlaylistDialogOnline(
                                     coroutineScope.launch {
                                         semaphore.withPermit {
                                             try {
-                                                var allArtists = ""
-                                                song.artists.forEach { artist ->
-                                                    allArtists += " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
-                                                }
-                                                val query = "${song.title} - $allArtists"
+                                                val query = song.toImportSearchQuery()
 
                                                 YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
                                                     .onSuccess { result ->
