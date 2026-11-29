@@ -7,6 +7,9 @@ package com.metrolist.music.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +18,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -52,7 +59,11 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
+import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.playlistimport.SpotifyDataExportImporter
+import com.metrolist.music.playlistimport.SpotifyExportPlaylist
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
@@ -66,8 +77,11 @@ import com.metrolist.music.viewmodels.BackupPreviewInfo
 import com.metrolist.music.viewmodels.BackupRestoreViewModel
 import com.metrolist.music.viewmodels.ConvertedSongLog
 import com.metrolist.music.viewmodels.CsvImportState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -82,6 +96,9 @@ fun BackupAndRestore(
     var showChoosePlaylistDialogOnline by rememberSaveable {
         mutableStateOf(false)
     }
+    val spotifyExportPlaylists = remember { mutableStateListOf<SpotifyExportPlaylist>() }
+    var showSpotifyExportPlaylistPicker by rememberSaveable { mutableStateOf(false) }
+    var spotifyExportError by rememberSaveable { mutableStateOf<String?>(null) }
 
     var currentImportSong by rememberSaveable { mutableStateOf("") }
     var isProgressStarted by rememberSaveable {
@@ -109,6 +126,36 @@ fun BackupAndRestore(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val spotifyExportReadingLabel = stringResource(R.string.spotify_export_reading)
+    val spotifyExportFallbackError = stringResource(R.string.spotify_export_invalid_file)
+
+    fun selectSpotifyExportPlaylist(playlist: SpotifyExportPlaylist) {
+        importedTitle = playlist.name
+        importedSongs.clear()
+        importedSongs.addAll(
+            playlist.tracks.mapIndexed { index, track ->
+                Song(
+                    song = SongEntity(
+                        id = "spotify-export-${playlist.name.hashCode()}-$index",
+                        title = track.title,
+                        albumName = track.album,
+                    ),
+                    artists = track.artists.mapIndexed { artistIndex, artist ->
+                        ArtistEntity(
+                            id = "spotify-export-${playlist.name.hashCode()}-$index-$artistIndex",
+                            name = artist,
+                        )
+                    },
+                )
+            },
+        )
+        showSpotifyExportPlaylistPicker = false
+        if (importedSongs.isNotEmpty()) {
+            showChoosePlaylistDialogOnline = true
+        } else {
+            spotifyExportError = spotifyExportFallbackError
+        }
+    }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -159,6 +206,39 @@ fun BackupAndRestore(
                 showChoosePlaylistDialogOnline = true
             }
         }
+    val importSpotifyExportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            spotifyExportError = null
+            isProgressStarted = true
+            progressPercentage = 0
+            currentImportSong = spotifyExportReadingLabel
+
+            coroutineScope.launch {
+                try {
+                    val playlists = withContext(Dispatchers.IO) {
+                        val fileName = getDocumentDisplayName(context, uri)
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            SpotifyDataExportImporter.parse(input, fileName)
+                        } ?: throw IOException("Could not open the selected Spotify export file.")
+                    }
+                    spotifyExportPlaylists.clear()
+                    spotifyExportPlaylists.addAll(playlists)
+                    if (playlists.isEmpty()) {
+                        spotifyExportError = spotifyExportFallbackError
+                    } else {
+                        showSpotifyExportPlaylistPicker = true
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    spotifyExportError = error.message?.takeIf(String::isNotBlank)
+                        ?: spotifyExportFallbackError
+                } finally {
+                    isProgressStarted = false
+                }
+            }
+        }
 
     Column(
         Modifier
@@ -205,6 +285,23 @@ fun BackupAndRestore(
                         },
                     ),
                     Material3SettingsItem(
+                        title = { Text(stringResource(R.string.import_spotify_data)) },
+                        description = { Text(stringResource(R.string.import_spotify_data_desc)) },
+                        icon = painterResource(R.drawable.playlist_add),
+                        onClick = {
+                            spotifyExportError = null
+                            importSpotifyExportLauncher.launch(
+                                arrayOf(
+                                    "application/zip",
+                                    "application/x-zip-compressed",
+                                    "application/json",
+                                    "text/json",
+                                    "application/octet-stream",
+                                ),
+                            )
+                        },
+                    ),
+                    Material3SettingsItem(
                         title = { Text(stringResource(R.string.import_csv)) },
                         icon = painterResource(R.drawable.playlist_add),
                         onClick = {
@@ -231,6 +328,67 @@ fun BackupAndRestore(
             }
         },
     )
+
+    if (showSpotifyExportPlaylistPicker) {
+        AlertDialog(
+            onDismissRequest = { showSpotifyExportPlaylistPicker = false },
+            title = { Text(stringResource(R.string.spotify_export_choose_playlist)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.spotify_export_instructions),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                    ) {
+                        items(spotifyExportPlaylists) { playlist ->
+                            TextButton(
+                                onClick = { selectSpotifyExportPlaylist(playlist) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = playlist.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.spotify_export_track_count,
+                                            playlist.tracks.size,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSpotifyExportPlaylistPicker = false }) {
+                    Text(stringResource(R.string.spotify_export_cancel))
+                }
+            },
+        )
+    }
+
+    spotifyExportError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { spotifyExportError = null },
+            title = { Text(stringResource(R.string.spotify_export_error_title)) },
+            text = { Text(error) },
+            confirmButton = {
+                TextButton(onClick = { spotifyExportError = null }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
+    }
 
     AddToPlaylistDialogOnline(
         isVisible = showChoosePlaylistDialogOnline,
@@ -467,4 +625,20 @@ fun BackupAndRestore(
             }
         }
     }
+}
+
+private fun getDocumentDisplayName(context: Context, uri: Uri): String {
+    val displayName = context.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (nameColumn >= 0 && cursor.moveToFirst()) cursor.getString(nameColumn) else null
+    }
+    return displayName?.takeIf(String::isNotBlank)
+        ?: uri.lastPathSegment?.substringAfterLast(':')?.takeIf(String::isNotBlank)
+        ?: "spotify-account-data.zip"
 }
