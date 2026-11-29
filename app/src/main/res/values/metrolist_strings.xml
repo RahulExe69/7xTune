@@ -219,6 +219,15 @@
 
     <string name="import_online">Import an M3U playlist</string>
     <string name="import_csv">Import a CSV playlist</string>
+    <string name="import_spotify_data">Import Spotify data</string>
+    <string name="import_spotify_data_desc">Import playlists from your Spotify Account Data ZIP or Playlist JSON files</string>
+    <string name="spotify_export_instructions">On Spotify, open Account Privacy and request Account Data. Download the ZIP, then choose it here. Extended Streaming History exports are not supported.</string>
+    <string name="spotify_export_reading">Reading Spotify export…</string>
+    <string name="spotify_export_choose_playlist">Choose a playlist to import</string>
+    <string name="spotify_export_track_count">%1$d tracks</string>
+    <string name="spotify_export_error_title">Couldn't read Spotify export</string>
+    <string name="spotify_export_invalid_file">No supported playlists were found. Choose the Account Data ZIP or a Playlist JSON file, not the Extended Streaming History export.</string>
+    <string name="spotify_export_cancel">Close</string>
     <string name="playlist_unavailable">Playlist unavailable</string>
     <string name="playlist_created_locally">YouTube sync failed. Playlist created locally.</string>
     <string name="playlist_add_local_to_synced_note">NOTE: Adding local songs to synced or remote playlists is not supported. Any other combination is valid</string>

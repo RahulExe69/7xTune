@@ -311,11 +311,7 @@ fun AddToPlaylistDialogOnline(
                                     coroutineScope.launch {
                                         semaphore.withPermit {
                                             try {
-                                                var allArtists = ""
-                                                song.artists.forEach { artist ->
-                                                    allArtists += " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
-                                                }
-                                                val query = "${song.title} - $allArtists"
+                                                val query = song.toImportSearchQuery()
 
                                                 YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
                                                     .onSuccess { result ->
@@ -378,11 +374,7 @@ fun AddToPlaylistDialogOnline(
                                     coroutineScope.launch {
                                         semaphore.withPermit {
                                             try {
-                                                var allArtists = ""
-                                                song.artists.forEach { artist ->
-                                                    allArtists += " ${URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())}"
-                                                }
-                                                val query = "${song.title} - $allArtists"
+                                                val query = song.toImportSearchQuery()
 
                                                 YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
                                                     .onSuccess { result ->
@@ -517,4 +509,27 @@ fun AddToPlaylistDialogOnline(
             )
         }
     }
+}
+
+/**
+ * Spotify export artist names are URI-encoded before entering the existing
+ * AddToPlaylistDialogOnline model. Decode only encoded names so literal plus
+ * signs in CSV/M3U imports are not mistaken for spaces. Album is an extra
+ * disambiguation hint when the source format provides it.
+ */
+private fun Song.toImportSearchQuery(): String {
+    val allArtists = artists.joinToString(" ") { artist ->
+        if (artist.name.contains('%')) {
+            runCatching {
+                URLDecoder.decode(artist.name, StandardCharsets.UTF_8.toString())
+            }.getOrDefault(artist.name)
+        } else {
+            artist.name
+        }
+    }
+    return listOfNotNull(
+        song.title,
+        allArtists.takeIf(String::isNotBlank),
+        song.albumName?.takeIf(String::isNotBlank),
+    ).joinToString(" - ")
 }
