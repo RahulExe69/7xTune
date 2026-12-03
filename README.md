@@ -2,7 +2,7 @@
 
 <img src="assets/brand/7xtune-wordmark.png" alt="7xTune wordmark" width="600" />
 
-# 7xTune
+# 7x
 
 ### Your music, your rhythm.
 
