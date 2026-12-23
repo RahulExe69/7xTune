@@ -9,17 +9,32 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
+import java.security.MessageDigest
 
 object UpdateInstaller {
     private const val UPDATE_FILE_NAME = "7xtune-update.apk"
 
+    internal fun verifySha256(expectedSha256: String, actualSha256: String) {
+        check(expectedSha256.matches(Regex("(?i)[0-9a-f]{64}"))) {
+            "Update SHA-256 digest is missing or invalid"
+        }
+        check(actualSha256.equals(expectedSha256, ignoreCase = true)) {
+            "Downloaded APK SHA-256 verification failed"
+        }
+    }
+
     suspend fun downloadAndInstall(
         context: Context,
         downloadUrl: String,
+        expectedSha256: String,
         onProgress: (Int) -> Unit = {},
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
+                check(expectedSha256.matches(Regex("(?i)[0-9a-f]{64}"))) {
+                    "Update SHA-256 digest is missing or invalid"
+                }
+
                 val uri = URI(downloadUrl)
                 check(uri.scheme.equals("https", ignoreCase = true)) {
                     "Update URL must use HTTPS"
@@ -35,6 +50,7 @@ object UpdateInstaller {
 
                 val target = File(context.cacheDir, UPDATE_FILE_NAME)
                 if (target.exists()) target.delete()
+                val digest = MessageDigest.getInstance("SHA-256")
 
                 val connection = (uri.toURL().openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = true
@@ -60,6 +76,7 @@ object UpdateInstaller {
                             while (true) {
                                 val count = input.read(buffer)
                                 if (count == -1) break
+                                digest.update(buffer, 0, count)
                                 output.write(buffer, 0, count)
                                 downloaded += count
 
@@ -84,6 +101,11 @@ object UpdateInstaller {
                 check(target.isFile && target.length() > 0L) {
                     "Downloaded APK is empty"
                 }
+
+                val actualSha256 = digest.digest().joinToString("") {
+                    it.toUByte().toString(16).padStart(2, '0')
+                }
+                verifySha256(expectedSha256, actualSha256)
 
                 val apkUri: Uri = FileProvider.getUriForFile(
                     context,

@@ -228,6 +228,7 @@ import javax.inject.Inject
 private data class AvailableUpdate(
     val release: ReleaseInfo,
     val downloadUrl: String,
+    val sha256: String,
 )
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
@@ -503,8 +504,8 @@ class MainActivity : FragmentActivity() {
                     releaseInfo
                         ?.takeIf { hasUpdate }
                         ?.let { release ->
-                            Updater.getDownloadUrlForCurrentVariant(release)?.let { downloadUrl ->
-                                AvailableUpdate(release, downloadUrl)
+                            Updater.getAssetForCurrentVariant(release)?.let { asset ->
+                                AvailableUpdate(release, asset.downloadUrl, requireNotNull(asset.sha256))
                             }
                         }
             }
@@ -1400,7 +1401,7 @@ class MainActivity : FragmentActivity() {
                                     isUpdating = true
                                     lifecycleScope.launch {
                                         UpdateInstaller
-                                            .downloadAndInstall(this@MainActivity, update.downloadUrl) {
+                                            .downloadAndInstall(this@MainActivity, update.downloadUrl, update.sha256) {
                                                 updateProgress = it
                                             }
                                             .onFailure {
