@@ -128,19 +128,20 @@ class CastConnectionHandler(
         if (castPlayer != null) return true
         return runCatching {
             castContext = CastContext.getSharedInstance(context)
-            castPlayer =
+            val player =
                 RemoteCastPlayer
                     .Builder(context)
                     .build()
-                    .also { player ->
-                        player.addListener(playerListener)
-                        player.setSessionAvailabilityListener(sessionListener)
-                        if (player.isCastSessionAvailable) {
-                            sessionListener.onCastSessionAvailable()
-                        }
-                    }
+            castPlayer = player
+            player.addListener(playerListener)
+            player.setSessionAvailabilityListener(sessionListener)
+            if (player.isCastSessionAvailable) {
+                sessionListener.onCastSessionAvailable()
+            }
+            updatePlayerState()
             true
         }.getOrElse { error ->
+            castPlayer = null
             Timber.e(error, "Failed to initialize Cast")
             false
         }
