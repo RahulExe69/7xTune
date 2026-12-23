@@ -46,8 +46,11 @@ import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.safeDataStoreEdit
 import com.metrolist.music.utils.get
 import com.metrolist.music.utils.reportException
+import com.metrolist.music.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -347,7 +350,7 @@ class HomeViewModel @Inject constructor(
      * The list is generated once per Home load, so playback/recomposition does not reshuffle it.
      * Manual Home refresh and a new HomeViewModel generate a new selection.
      */
-    private suspend fun getQuickPicks() {
+    private suspend fun getQuickPicks(homePageReady: Deferred<HomePage?>) {
         val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
         val now = LocalDateTime.now()
         val fromTimeStamp = now.minusWeeks(12)
@@ -422,7 +425,7 @@ class HomeViewModel @Inject constructor(
         currentCoroutineContext().ensureActive()
         val freshSeed = System.currentTimeMillis()
 
-        quickPicks.value =
+        val personalPicks =
             PersonalQuickPicksEngine.build(
                 familiar = familiarSongs.map(::songToSpeedDialItem) + recentSongs.take(10).map(::songToSpeedDialItem),
                 related = relatedSongs.map(::songToSpeedDialItem) + youtubeRelated,
@@ -431,6 +434,24 @@ class HomeViewModel @Inject constructor(
                 seed = freshSeed,
                 limit = 20,
             )
+
+        if (personalPicks.isNotEmpty()) {
+            quickPicks.value = personalPicks
+            return
+        }
+
+        // Fresh/no-history fallback: wait for Phase 1 Home sections without extra network requests.
+        val fallbackPage = homePageReady.await()
+        currentCoroutineContext().ensureActive()
+        val fallbackPicks =
+            PersonalQuickPicksEngine.buildNoHistoryFallback(
+                homePageSections = fallbackPage?.sections.orEmpty(),
+                localizedQuickPicksTitle = context.getString(R.string.quick_picks),
+                limit = 20,
+            )
+        if (fallbackPicks.isNotEmpty() || quickPicks.value.isNullOrEmpty()) {
+            quickPicks.value = fallbackPicks
+        }
     }
 
     private suspend fun getCommunityPlaylists() {
@@ -515,6 +536,8 @@ class HomeViewModel @Inject constructor(
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
         val fromTimeStamp = LocalDateTime.now().minusWeeks(2)
 
+        val homePageDeferred = CompletableDeferred<HomePage?>()
+
         // Phase 1: Load essential sections in parallel — local DB (fast) + YouTube home page.
         // isLoading is set to false as soon as all Phase 1 tasks complete so the UI appears quickly.
         if (regeneratePersonalQuickPicks) {
@@ -522,7 +545,7 @@ class HomeViewModel @Inject constructor(
             quickPicksJob =
                 viewModelScope.launch(Dispatchers.IO) {
                     try {
-                        getQuickPicks()
+                        getQuickPicks(homePageDeferred)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -548,23 +571,42 @@ class HomeViewModel @Inject constructor(
             }
 
             launch(Dispatchers.IO) {
-                YouTube.home().onSuccess { page ->
-                    homePage.value = page.copy(
-                        sections = page.sections.mapNotNull { section ->
-                            val filtered = section.items
-                                .filterOutNulls()
-                                .filterExplicit(hideExplicit)
-                                .filterVideoSongs(hideVideoSongs)
-                                .filterYoutubeShorts(hideYoutubeShorts)
-                            if (filtered.isEmpty()) null else section.copy(items = filtered)
-                        }
-                    )
-                }.onFailure { reportException(it) }
+                var loadedHomePage: HomePage? = null
+                try {
+                    YouTube.home().onSuccess { page ->
+                        val filteredPage = page.copy(
+                            sections = page.sections.mapNotNull { section ->
+                                val filtered = section.items
+                                    .filterOutNulls()
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideoSongs(hideVideoSongs)
+                                    .filterYoutubeShorts(hideYoutubeShorts)
+                                if (filtered.isEmpty()) null else section.copy(items = filtered)
+                            }
+                        )
+                        loadedHomePage = filteredPage
+                        homePage.value = filteredPage
+                    }.onFailure { reportException(it) }
+                } finally {
+                    homePageDeferred.complete(loadedHomePage)
+                }
             }
 
             if (YouTube.cookie != null) {
                 launch(Dispatchers.IO) { loadAccountInfo() }
                 launch(Dispatchers.IO) { loadAccountPlaylists() }
+            }
+        }
+
+        if (!regeneratePersonalQuickPicks && quickPicks.value.isNullOrEmpty() && quickPicksJob?.isActive != true) {
+            val fallbackPicks =
+                PersonalQuickPicksEngine.buildNoHistoryFallback(
+                    homePageSections = homePage.value?.sections.orEmpty(),
+                    localizedQuickPicksTitle = context.getString(R.string.quick_picks),
+                    limit = 20,
+                )
+            if (fallbackPicks.isNotEmpty()) {
+                quickPicks.value = fallbackPicks
             }
         }
 
