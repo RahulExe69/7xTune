@@ -854,32 +854,41 @@ class ListenTogetherClient
             }
         }
 
+        private val wakeLockLock = Any()
+
         @Suppress("DEPRECATION")
         private fun acquireWakeLock() {
-            if (wakeLock == null) {
-                val powerManager = context.getSystemService<PowerManager>()
-                wakeLock =
-                    powerManager?.newWakeLock(
-                        PowerManager.PARTIAL_WAKE_LOCK,
-                        "Metrolist:ListenTogether",
-                    )
+            synchronized(wakeLockLock) {
+                if (wakeLock == null) {
+                    val powerManager = context.getSystemService<PowerManager>()
+                    wakeLock =
+                        powerManager?.newWakeLock(
+                            PowerManager.PARTIAL_WAKE_LOCK,
+                            "Metrolist:ListenTogether",
+                        )
+                }
+                // Always release before acquiring so that the timeout is reset on each call.
+                // This is safe because the ping job calls acquireWakeLock() every PING_INTERVAL_MS
+                // (25 s), ensuring the lock is refreshed well before the 10-minute window elapses.
+                if (wakeLock?.isHeld == true) {
+                    wakeLock?.release()
+                }
+                wakeLock?.acquire(10 * 60 * 1000L)
             }
-            // Always release before acquiring so that the timeout is reset on each call.
-            // This is safe because the ping job calls acquireWakeLock() every PING_INTERVAL_MS
-            // (25 s), ensuring the lock is refreshed well before the 10-minute window elapses.
-            // Without the release-and-reacquire pattern the first acquire() sets the countdown
-            // and subsequent calls while isHeld is true are no-ops, so the lock would still
-            // expire after 10 minutes of continuous screen-off sessions.
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-            }
-            wakeLock?.acquire(10 * 60 * 1000L)
             log(LogLevel.DEBUG, "Wake lock acquired")
         }
 
         private fun releaseWakeLock() {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
+            val released =
+                synchronized(wakeLockLock) {
+                    if (wakeLock?.isHeld == true) {
+                        wakeLock?.release()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            if (released) {
                 log(LogLevel.DEBUG, "Wake lock released")
             }
         }
@@ -1156,7 +1165,8 @@ class ListenTogetherClient
                             return
                         }
 
-                        _pendingJoinRequests.value += payload
+                        _pendingJoinRequests.value =
+                            _pendingJoinRequests.value.filterNot { it.userId == payload.userId } + payload
                         log(LogLevel.INFO, "Join request received", "User: ${payload.username}")
 
                         // Check if auto-approval is enabled
@@ -1209,9 +1219,13 @@ class ListenTogetherClient
                     MessageTypes.USER_JOINED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? UserJoinedPayload ?: return
                         _roomState.value =
-                            _roomState.value?.copy(
-                                users = _roomState.value!!.users + UserInfo(payload.userId, payload.username, false),
-                            )
+                            _roomState.value?.let { current ->
+                                current.copy(
+                                    users =
+                                        current.users.filterNot { it.userId == payload.userId } +
+                                            UserInfo(payload.userId, payload.username, false),
+                                )
+                            }
                         _pendingJoinRequests.value = _pendingJoinRequests.value.filter { it.userId != payload.userId }
 
                         // Dismiss notification if it exists
@@ -1258,9 +1272,17 @@ class ListenTogetherClient
                         log(LogLevel.WARNING, "Kicked from room", payload.reason)
                         releaseWakeLock() // Release wake lock when kicked
                         sessionToken = null
+                        storedRoomCode = null
+                        storedUsername = null
+                        wasHost = false
+                        pendingAction = null
                         _roomState.value = null
                         _role.value = RoomRole.NONE
+                        _pendingJoinRequests.value = emptyList()
+                        _pendingSuggestions.value = emptyList()
+                        _bufferingUsers.value = emptyList()
                         lastPlaybackRevision.set(0L)
+                        clearPersistedSession()
                         evaluateBackgroundDisconnectPolicy("kicked")
                         emitEvent(ListenTogetherEvent.Kicked(payload.reason))
                     }
@@ -1427,7 +1449,8 @@ class ListenTogetherClient
                                 approveSuggestion(payload.suggestionId)
                             } else {
                                 // Add to pending list and show notification
-                                _pendingSuggestions.value += payload
+                                _pendingSuggestions.value =
+                                    _pendingSuggestions.value.filterNot { it.suggestionId == payload.suggestionId } + payload
                                 // Notify the host with actionable notification
                                 if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                                     PackageManager.PERMISSION_GRANTED
@@ -1536,13 +1559,14 @@ class ListenTogetherClient
                         evaluateBackgroundDisconnectPolicy("reconnected")
 
                         // Reset reconnection attempts on successful reconnection
+                        val previousAttempts = reconnectAttempts
                         reconnectAttempts = 0
 
                         acquireWakeLock() // Re-acquire wake lock after reconnection
                         log(
                             LogLevel.INFO,
                             "Successfully reconnected to room",
-                            "Code: ${payload.roomCode}, isHost: ${payload.isHost}, attempt was $reconnectAttempts",
+                            "Code: ${payload.roomCode}, isHost: ${payload.isHost}, attempt was $previousAttempts",
                         )
                         emitEvent(ListenTogetherEvent.Reconnected(payload.roomCode, payload.userId, payload.state, payload.isHost))
                     }
@@ -1742,6 +1766,10 @@ class ListenTogetherClient
                 log(LogLevel.ERROR, "Cannot kick user", "Not host")
                 return
             }
+            if (userId == _userId.value) {
+                log(LogLevel.WARNING, "Cannot kick self")
+                return
+            }
             sendMessage(MessageTypes.KICK_USER, KickUserPayload(userId, reason))
         }
 
@@ -1751,6 +1779,10 @@ class ListenTogetherClient
         fun transferHost(newHostId: String) {
             if (_role.value != RoomRole.HOST) {
                 log(LogLevel.ERROR, "Cannot transfer host", "Not host")
+                return
+            }
+            if (newHostId == _userId.value) {
+                log(LogLevel.WARNING, "Cannot transfer host to self")
                 return
             }
             sendMessage(MessageTypes.TRANSFER_HOST, TransferHostPayload(newHostId))
@@ -1877,32 +1909,37 @@ class ListenTogetherClient
          * Block a user permanently (internal list). Prevents their join requests and suggestions from appearing.
          */
         fun blockUser(username: String) {
+            val normalized = username.trim()
+            if (normalized.isEmpty()) return
             val updated = _blockedUsernames.value.toMutableSet()
-            updated.add(username)
+            updated.add(normalized)
             _blockedUsernames.value = updated
 
-            // Filter out blocked users from pending requests and suggestions
+            // Filter out blocked users from pending requests and suggestions (case-insensitive)
             _pendingJoinRequests.value =
                 _pendingJoinRequests.value
-                    .filter { it.username !in _blockedUsernames.value }
+                    .filterNot { isUserBlocked(it.username) }
             _pendingSuggestions.value =
                 _pendingSuggestions.value
-                    .filter { it.fromUsername !in _blockedUsernames.value }
+                    .filterNot { isUserBlocked(it.fromUsername) }
 
             // Save to storage
             scope.launch {
                 saveBlockedUsernames()
             }
 
-            log(LogLevel.INFO, "User blocked", username)
+            log(LogLevel.INFO, "User blocked", normalized)
         }
 
         /**
          * Unblock a previously blocked user
          */
         fun unblockUser(username: String) {
-            val updated = _blockedUsernames.value.toMutableSet()
-            updated.remove(username)
+            val target = username.trim().lowercase()
+            val updated =
+                _blockedUsernames.value
+                    .filterNot { it.trim().lowercase() == target }
+                    .toSet()
             _blockedUsernames.value = updated
 
             // Save to storage
@@ -1914,9 +1951,13 @@ class ListenTogetherClient
         }
 
         /**
-         * Check if a user is blocked
+         * Check if a user is blocked (case-insensitive, trimmed)
          */
-        fun isUserBlocked(username: String): Boolean = username in _blockedUsernames.value
+        fun isUserBlocked(username: String): Boolean {
+            val target = username.trim().lowercase()
+            if (target.isEmpty()) return false
+            return _blockedUsernames.value.any { it.trim().lowercase() == target }
+        }
 
         /**
          * Check if currently in a room
