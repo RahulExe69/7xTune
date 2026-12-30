@@ -239,14 +239,39 @@ private fun HomePage.Section.isHomePageQuickPicksCandidate(localizedQuickPicksTi
     return normalizedTitle in quickPicksKeys
 }
 
+private fun HomePage.Section.duplicatesDedicatedQuickPicks(dedicatedSongIds: Set<String>): Boolean {
+    if (dedicatedSongIds.isEmpty() || items.isEmpty() || items.any { it !is SongItem }) return false
+
+    val sectionSongIds = items.filterIsInstance<SongItem>().map { it.id }.toSet()
+    if (sectionSongIds.isEmpty()) return false
+
+    val overlapCount = sectionSongIds.count { it in dedicatedSongIds }
+    val mostlyInDedicated = overlapCount * 4 >= sectionSongIds.size * 3
+    // Handles the case where buildNoHistoryFallback capped a larger Song mixes shelf at limit=20.
+    val dedicatedIsSubsetOfLargeSection =
+        dedicatedSongIds.size >= 4 && overlapCount == dedicatedSongIds.size
+
+    return mostlyInDedicated || dedicatedIsSubsetOfLargeSection
+}
+
 internal fun selectQuickPicksSection(
     dedicatedQuickPicks: List<YTItem>?,
     homePageSections: List<HomePage.Section>,
     localizedQuickPicksTitle: String,
 ): QuickPicksSectionSelection {
+    val dedicatedSongIds =
+        dedicatedQuickPicks
+            ?.filterIsInstance<SongItem>()
+            ?.map { it.id }
+            ?.toSet()
+            .orEmpty()
+
     val quickPicksSectionIndexes =
         homePageSections.mapIndexedNotNull { index, section ->
-            index.takeIf { section.isHomePageQuickPicksCandidate(localizedQuickPicksTitle) }
+            index.takeIf {
+                section.isHomePageQuickPicksCandidate(localizedQuickPicksTitle) ||
+                    section.duplicatesDedicatedQuickPicks(dedicatedSongIds)
+            }
         }
 
     // Prefer personal picks when available; otherwise promote the first official Quick Picks shelf.
