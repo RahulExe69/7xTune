@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -50,9 +51,11 @@ import com.metrolist.music.constants.AndroidAutoSectionsOrderKey
 import com.metrolist.music.constants.AndroidAutoTargetPlaylistKey
 import com.metrolist.music.constants.AndroidAutoYouTubePlaylistsKey
 import com.metrolist.music.constants.MediaSessionConstants
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.flow.map
@@ -151,12 +154,15 @@ fun AndroidAutoSettings(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.android_auto),
+        eyebrow = "CONNECTIONS",
+        subtitle = "Customize how 7xTune appears in your car.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.ElectricBlue else MaterialTheme.colorScheme.primary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
+        Spacer(Modifier.height(8.dp))
         // Visible sections
         Material3SettingsGroup(
             title = stringResource(R.string.android_auto_visible_sections),
@@ -364,21 +370,6 @@ fun AndroidAutoSettings(
             )
         )
 
-        Spacer(Modifier.height(27.dp))
+        Spacer(Modifier.height(16.dp))
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.android_auto)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        },
-    )
 }

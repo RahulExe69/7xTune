@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -73,7 +74,10 @@ import com.metrolist.music.constants.VarispeedKey
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.IconButton
+import androidx.compose.ui.graphics.luminance
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.rememberEnumPreference
@@ -294,23 +298,15 @@ fun PlayerSettings(
         )
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                )
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.player_and_audio),
+        eyebrow = "PLAYBACK",
+        subtitle = "Audio quality, playback controls, downloads, and behavior.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.ElectricBlue else MaterialTheme.colorScheme.primary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top
-                )
-            )
-        )
+        Spacer(Modifier.height(8.dp))
 
         Material3SettingsGroup(
             title = stringResource(R.string.player),
@@ -1132,19 +1128,4 @@ fun PlayerSettings(
         )
         Spacer(modifier = Modifier.height(16.dp))
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.player_and_audio)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null
-                )
-            }
-        }
-    )
 }

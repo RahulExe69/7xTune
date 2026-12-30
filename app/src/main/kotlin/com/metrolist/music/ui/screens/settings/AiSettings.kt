@@ -56,7 +56,10 @@ import com.metrolist.music.constants.OpenRouterModelKey
 import com.metrolist.music.constants.TranslateLanguageKey
 import com.metrolist.music.constants.TranslateModeKey
 import com.metrolist.music.ui.component.EnumDialog
+import androidx.compose.ui.graphics.luminance
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TextFieldDialog
 import com.metrolist.music.utils.rememberPreference
@@ -474,22 +477,14 @@ fun AiSettings(navController: NavController) {
         )
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                ),
-            ).verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.ai_lyrics_translation),
+        eyebrow = "PERSONALIZE",
+        subtitle = "Configure AI providers and lyric translation behavior.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.Magenta else MaterialTheme.colorScheme.primary,
+        onBack = { navController.navigateUp() },
     ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top,
-                ),
-            ),
-        )
+        Spacer(Modifier.height(8.dp))
 
         Material3SettingsGroup(
             title = stringResource(R.string.ai_provider),
@@ -656,16 +651,4 @@ fun AiSettings(navController: NavController) {
 
         Spacer(modifier = Modifier.height(16.dp))
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
-        navigationIcon = {
-            IconButton(onClick = { navController.navigateUp() }) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        },
-    )
 }

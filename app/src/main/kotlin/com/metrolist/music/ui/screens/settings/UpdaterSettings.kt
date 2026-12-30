@@ -5,52 +5,50 @@
 
 package com.metrolist.music.ui.screens.settings
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.metrolist.music.BuildConfig
-import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IconButton
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdaterScreen(
     navController: NavController
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.background.luminance() < 0.5f
+
     var isChecking by remember { mutableStateOf(false) }
     var updateAvailable by remember { mutableStateOf(false) }
     var latestVersion by remember { mutableStateOf<String?>(null) }
@@ -82,33 +80,22 @@ fun UpdaterScreen(
         }
     }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
-                ).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.updater),
+        eyebrow = "SYSTEM",
+        subtitle = "Keep 7xTune up to date with the latest releases.",
+        accentColor = if (isDark) SevenXTunePalette.Violet else colorScheme.secondary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top,
-                ),
-            ),
-        )
-
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         Material3SettingsGroup(
             title = stringResource(R.string.current_version),
             items =
                 listOf(
                     Material3SettingsItem(
+                        icon = painterResource(R.drawable.info),
                         title = {
                             Text(stringResource(R.string.version_format, BuildConfig.VERSION_NAME))
                         },
@@ -121,7 +108,7 @@ fun UpdaterScreen(
                 ),
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
 
         Material3SettingsGroup(
             title = stringResource(R.string.update_settings),
@@ -156,7 +143,7 @@ fun UpdaterScreen(
         )
 
         if (!BuildConfig.DEBUG) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
 
             Material3SettingsGroup(
                 title = stringResource(R.string.check_for_updates_title),
@@ -176,14 +163,14 @@ fun UpdaterScreen(
                             trailingContent = {
                                 if (isChecking) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.padding(end = 16.dp),
+                                        modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp,
                                     )
                                 } else if (updateAvailable) {
                                     Icon(
                                         painter = painterResource(R.drawable.download),
                                         contentDescription = stringResource(R.string.update_available_title),
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = colorScheme.primary,
                                     )
                                 }
                             },
@@ -194,55 +181,54 @@ fun UpdaterScreen(
         }
 
         checkError?.let {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            Spacer(Modifier.height(14.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colorScheme.errorContainer.copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, colorScheme.error.copy(alpha = 0.35f)),
+            ) {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
         }
 
         if (updateAvailable && latestVersion != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             Button(
                 onClick = { showChangelog = !showChangelog },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
             ) {
-                Text(if (showChangelog) stringResource(R.string.hide_changelog) else stringResource(R.string.view_changelog))
+                Text(
+                    if (showChangelog) {
+                        stringResource(R.string.hide_changelog)
+                    } else {
+                        stringResource(R.string.view_changelog)
+                    },
+                )
             }
 
             if (showChangelog && changelogContent != null) {
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = changelogContent!!,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.36f)),
+                ) {
+                    Text(
+                        text = changelogContent!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
         }
-
-        Spacer(Modifier.height(32.dp))
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.updater)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        },
-    )
 }

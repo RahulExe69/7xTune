@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -161,8 +162,9 @@ fun AboutScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top))
-                            .padding(top = 72.dp, start = 20.dp, end = 20.dp, bottom = 24.dp),
+                            .statusBarsPadding()
+                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
+                            .padding(top = 68.dp, start = 20.dp, end = 20.dp, bottom = 24.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -679,7 +681,8 @@ fun AboutScreen(
                 Modifier
                     .fillMaxWidth()
                     .background(colorScheme.background.copy(alpha = topBarAlpha * 0.94f))
-                    .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .statusBarsPadding()
+                    .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Row(
