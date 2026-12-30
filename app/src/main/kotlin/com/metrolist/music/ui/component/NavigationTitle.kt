@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.theme.SevenXTuneShapes
@@ -45,7 +46,12 @@ fun NavigationTitle(
     onClick: (() -> Unit)? = null,
     onPlayAllClick: (() -> Unit)? = null,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val accent = if (isDark) SevenXTunePalette.Violet else colorScheme.primary
+    val accentSecondary = if (isDark) SevenXTunePalette.ElectricBlue else colorScheme.secondary
     val shape = SevenXTuneShapes.medium
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -56,9 +62,13 @@ fun NavigationTitle(
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         Box(
-            modifier = Modifier.width(3.dp).height(32.dp).clip(RoundedCornerShape(4.dp)).background(
-                Brush.verticalGradient(listOf(SevenXTunePalette.Violet, SevenXTunePalette.Violet.copy(alpha = 0.55f)))
-            )
+            modifier = Modifier
+                .width(3.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(
+                    Brush.verticalGradient(listOf(accentSecondary, accent)),
+                ),
         )
         thumbnail?.invoke()
         Column(
@@ -67,9 +77,11 @@ fun NavigationTitle(
         ) {
             label?.let {
                 Text(
-                    text = it,
+                    text = it.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = accentSecondary,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
@@ -78,7 +90,8 @@ fun NavigationTitle(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                letterSpacing = (-0.3).sp,
+                color = colorScheme.onSurface,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
             )
@@ -88,21 +101,21 @@ fun NavigationTitle(
                 onClick = playAllClick,
                 modifier =
                     Modifier
-                        .padding(end = 8.dp)
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(SevenXTunePalette.Violet.copy(alpha = 0.16f))
+                        .padding(end = 4.dp)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accent.copy(alpha = 0.16f))
                         .border(
                             1.dp,
-                            SevenXTunePalette.Hairline,
-                            RoundedCornerShape(15.dp),
+                            sevenXTuneHairline(colorScheme),
+                            RoundedCornerShape(14.dp),
                         ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.sevenx_play_filled),
                     contentDescription = stringResource(R.string.play_all),
-                    tint = SevenXTunePalette.Violet,
-                    modifier = Modifier.size(20.dp),
+                    tint = accent,
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
@@ -110,7 +123,7 @@ fun NavigationTitle(
             Icon(
                 painter = painterResource(R.drawable.arrow_forward),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }

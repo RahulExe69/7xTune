@@ -30,6 +30,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -179,7 +180,11 @@ import com.metrolist.music.ui.component.BottomSheetMenu
 import com.metrolist.music.ui.component.BottomSheetPage
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.isDarkCanvas
 import com.metrolist.music.ui.component.rememberBottomSheetState
+import com.metrolist.music.ui.component.sevenXTuneAccentBrush
+import com.metrolist.music.ui.component.sevenXTuneChromeSurface
+import com.metrolist.music.ui.component.sevenXTuneHairline
 import com.metrolist.music.ui.component.ForceUpdateDialog
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
@@ -922,7 +927,7 @@ class MainActivity : FragmentActivity() {
                         !(pauseListenHistory && eventCount == 0)
                     }
 
-                val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+                val baseBg = sevenXTuneChromeSurface(MaterialTheme.colorScheme, pureBlack)
                 val artistNameAliases by ArtistNameAliases.aliases.collectAsStateWithLifecycle()
 
                 CompositionLocalProvider(
@@ -950,7 +955,12 @@ class MainActivity : FragmentActivity() {
                                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
                             ) {
-                                Row(
+                                val topBarColorScheme = MaterialTheme.colorScheme
+                                val topBarIsDark = topBarColorScheme.isDarkCanvas()
+                                val scrolledFraction = topAppBarScrollBehavior.state.overlappedFraction.coerceIn(0f, 1f)
+                                val topBarRestingColor = if (pureBlack) Color.Black else topBarColorScheme.background
+                                val topBarScrolledColor = sevenXTuneChromeSurface(topBarColorScheme, pureBlack)
+                                Column(
                                     modifier = Modifier.graphicsLayer { alpha = bottomSheetTransitionAlphas(playerBottomSheetState.progress).appChrome },
                                 ) {
                                     TopAppBar(
@@ -981,7 +991,7 @@ class MainActivity : FragmentActivity() {
                                                 Text(
                                                     text = currentTitleRes?.let { stringResource(it) } ?: "",
                                                     style = MaterialTheme.typography.titleLarge,
-                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontWeight = FontWeight.Bold,
                                                 )
                                             }
                                         },
@@ -996,7 +1006,11 @@ class MainActivity : FragmentActivity() {
                                                 Icon(
                                                     painter = painterResource(R.drawable.sevenx_recognize),
                                                     contentDescription = stringResource(R.string.recognize_music),
-                                                    tint = com.metrolist.music.ui.theme.SevenXTunePalette.ElectricBlue,
+                                                    tint = if (topBarIsDark) {
+                                                        com.metrolist.music.ui.theme.SevenXTunePalette.ElectricBlue
+                                                    } else {
+                                                        topBarColorScheme.primary
+                                                    },
                                                 )
                                             }
                                             IconButton(
@@ -1026,14 +1040,25 @@ class MainActivity : FragmentActivity() {
                                                     }
                                                 }) {
                                                     if (accountImageUrl != null) {
-                                                        AsyncImage(
-                                                            model = accountImageUrl,
-                                                            contentDescription = stringResource(R.string.account),
-                                                            modifier =
-                                                                Modifier
-                                                                    .size(24.dp)
-                                                                    .clip(CircleShape),
-                                                        )
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(28.dp)
+                                                                .border(
+                                                                    width = 1.5.dp,
+                                                                    brush = sevenXTuneAccentBrush(topBarColorScheme),
+                                                                    shape = CircleShape,
+                                                                )
+                                                                .padding(2.dp),
+                                                        ) {
+                                                            AsyncImage(
+                                                                model = accountImageUrl,
+                                                                contentDescription = stringResource(R.string.account),
+                                                                modifier =
+                                                                    Modifier
+                                                                        .fillMaxSize()
+                                                                        .clip(CircleShape),
+                                                            )
+                                                        }
                                                     } else {
                                                         Icon(
                                                             painter = painterResource(R.drawable.account),
@@ -1047,11 +1072,11 @@ class MainActivity : FragmentActivity() {
                                         scrollBehavior = topAppBarScrollBehavior,
                                         colors =
                                             TopAppBarDefaults.topAppBarColors(
-                                                containerColor = if (pureBlack) Color.Black else com.metrolist.music.ui.theme.SevenXTunePalette.MidnightSoft,
-                                                scrolledContainerColor = if (pureBlack) Color.Black else com.metrolist.music.ui.theme.SevenXTunePalette.MidnightSoft,
-                                                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                containerColor = topBarRestingColor,
+                                                scrolledContainerColor = topBarScrolledColor,
+                                                titleContentColor = topBarColorScheme.onSurface,
+                                                actionIconContentColor = topBarColorScheme.onSurfaceVariant,
+                                                navigationIconContentColor = topBarColorScheme.onSurfaceVariant,
                                             ),
                                         modifier =
                                             Modifier.windowInsetsPadding(
@@ -1062,6 +1087,13 @@ class MainActivity : FragmentActivity() {
                                                     cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
                                                 },
                                             ),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(1.dp)
+                                            .graphicsLayer { alpha = scrolledFraction }
+                                            .background(sevenXTuneHairline(topBarColorScheme)),
                                     )
                                 }
                             }

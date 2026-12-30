@@ -5,9 +5,10 @@
 
 package com.metrolist.music.ui.component
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,22 +22,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -60,6 +63,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.metrolist.music.LocalNavController
 import com.metrolist.music.R
 import com.metrolist.music.ui.screens.settings.AccountSettings
+import com.metrolist.music.ui.theme.SevenXTunePalette
+import com.metrolist.music.ui.theme.SevenXTuneRadii
 import kotlinx.coroutines.delay
 
 @Composable
@@ -72,26 +77,34 @@ fun DefaultDialog(
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val dialogShape = RoundedCornerShape(SevenXTuneRadii.hero)
+    val accentColor = if (isDark) SevenXTunePalette.Violet else colorScheme.primary
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+            shape = dialogShape,
+            color = if (isDark) SevenXTunePalette.Surface else colorScheme.surfaceContainerLow,
+            contentColor = colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            border = BorderStroke(1.dp, sevenXTuneBorderBrush(colorScheme, alpha = if (isDark) 0.34f else 0.28f)),
         ) {
             Column(
                 horizontalAlignment = horizontalAlignment,
-                modifier =
-                    modifier
-                        .padding(24.dp),
+                modifier = modifier.padding(24.dp),
             ) {
                 if (icon != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
-                        Box(
-                            Modifier.align(Alignment.CenterHorizontally),
+                    CompositionLocalProvider(LocalContentColor provides accentColor) {
+                        SevenXTuneIconBadge(
+                            accentColor = accentColor,
+                            size = 48.dp,
+                            cornerRadius = 16.dp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
                         ) {
                             icon()
                         }
@@ -100,8 +113,10 @@ fun DefaultDialog(
                     Spacer(Modifier.height(16.dp))
                 }
                 if (title != null) {
-                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
-                        ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+                    CompositionLocalProvider(LocalContentColor provides colorScheme.onSurface) {
+                        ProvideTextStyle(
+                            MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        ) {
                             Box(
                                 // Align the title to the center when an icon is present.
                                 Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
@@ -111,20 +126,21 @@ fun DefaultDialog(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                 }
 
                 content()
 
                 if (buttons != null) {
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(22.dp))
 
                     FlowRow(
                         modifier = Modifier.align(Alignment.End),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                        CompositionLocalProvider(LocalContentColor provides colorScheme.primary) {
                             ProvideTextStyle(
-                                value = MaterialTheme.typography.labelLarge,
+                                value = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             ) {
                                 buttons()
                             }
@@ -189,6 +205,7 @@ fun ActionPromptDialog(
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
                         style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             } else {
@@ -230,21 +247,26 @@ fun ListDialog(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+            shape = RoundedCornerShape(SevenXTuneRadii.hero),
+            color = if (isDark) SevenXTunePalette.Surface else colorScheme.surfaceContainerLow,
+            contentColor = colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            border = BorderStroke(1.dp, sevenXTuneHairline(colorScheme)),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier =
                     modifier
-                        .padding(vertical = 24.dp)
+                        .padding(vertical = 20.dp)
                         .imePadding(),
             ) {
                 LazyColumn(content = content)
@@ -254,23 +276,33 @@ fun ListDialog(
 }
 
 @Composable
-fun InfoLabel(text: String) =
+fun InfoLabel(text: String) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val accent = if (isDark) SevenXTunePalette.ElectricBlue else colorScheme.secondary
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(SevenXTuneRadii.control))
+            .background(accent.copy(alpha = 0.08f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Icon(
             painter = painterResource(id = R.drawable.info),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.padding(4.dp),
+            tint = accent,
+            modifier = Modifier.size(18.dp),
         )
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            color = colorScheme.onSurfaceVariant,
         )
     }
+}
 
 @Composable
 fun TextFieldDialog(
@@ -294,6 +326,17 @@ fun TextFieldDialog(
     extraContent: (@Composable () -> Unit)? = null,
 ) {
     val legacyFieldState = remember { mutableStateOf(initialTextFieldValue) }
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val fieldShape = RoundedCornerShape(SevenXTuneRadii.control)
+    val fieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = if (isDark) SevenXTunePalette.SurfaceRaised else colorScheme.surfaceContainerHigh,
+        unfocusedContainerColor = if (isDark) SevenXTunePalette.SurfaceRaised.copy(alpha = 0.8f) else colorScheme.surfaceContainer,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        cursorColor = colorScheme.primary,
+    )
 
     val focusRequester = remember { FocusRequester() }
 
@@ -344,7 +387,8 @@ fun TextFieldDialog(
                         placeholder = { Text(label) },
                         singleLine = singleLine,
                         maxLines = maxLines,
-                        colors = OutlinedTextFieldDefaults.colors(),
+                        shape = fieldShape,
+                        colors = fieldColors,
                         keyboardOptions =
                             KeyboardOptions(
                                 imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
@@ -384,7 +428,8 @@ fun TextFieldDialog(
                         placeholder = placeholder,
                         singleLine = singleLine,
                         maxLines = maxLines,
-                        colors = OutlinedTextFieldDefaults.colors(),
+                        shape = fieldShape,
+                        colors = fieldColors,
                         keyboardOptions =
                             KeyboardOptions(
                                 imeAction = if (singleLine) ImeAction.Done else ImeAction.None,

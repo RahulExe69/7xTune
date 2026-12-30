@@ -49,6 +49,8 @@ fun LibrarySearchHeader(
     modifier: Modifier = Modifier,
     inactiveContent: @Composable RowScope.() -> Unit,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
     val focusRequester = remember { FocusRequester() }
     val shape = SevenXTuneShapes.medium
 
@@ -65,11 +67,21 @@ fun LibrarySearchHeader(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .clip(shape)
-                .background(SevenXTunePalette.Surface.copy(alpha = 0.82f))
+                .background(
+                    if (isDark) {
+                        SevenXTunePalette.Surface.copy(alpha = 0.88f)
+                    } else {
+                        colorScheme.surfaceContainerLow
+                    },
+                )
                 .border(
-                    1.dp,
-                    SevenXTunePalette.Hairline,
-                    shape,
+                    width = 1.dp,
+                    brush = if (isSearchActive) {
+                        sevenXTuneBorderBrush(colorScheme, alpha = if (isDark) 0.56f else 0.40f)
+                    } else {
+                        androidx.compose.ui.graphics.SolidColor(sevenXTuneHairline(colorScheme))
+                    },
+                    shape = shape,
                 ),
     ) {
         Row(

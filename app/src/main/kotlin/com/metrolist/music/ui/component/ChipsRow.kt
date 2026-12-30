@@ -17,6 +17,7 @@ import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 import com.metrolist.music.ui.screens.OptionStats
@@ -62,8 +64,12 @@ fun <E> ChipsRow(
     currentValue: E,
     onValueUpdate: (E) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val accent = if (isDark) SevenXTunePalette.Violet else colorScheme.primary
+
     Row(
         modifier =
         modifier
@@ -74,17 +80,27 @@ fun <E> ChipsRow(
         Spacer(Modifier.width(12.dp))
 
         chips.forEach { (value, label) ->
+            val selected = currentValue == value
             FilterChip(
-                label = { Text(label) },
-                selected = currentValue == value,
+                label = {
+                    Text(
+                        text = label,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                },
+                selected = selected,
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = containerColor,
-                    selectedContainerColor = SevenXTunePalette.Violet.copy(alpha = 0.22f),
-                    selectedLabelColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = containerColor.copy(alpha = if (isDark) 0.68f else 0.92f),
+                    labelColor = colorScheme.onSurfaceVariant,
+                    selectedContainerColor = accent.copy(alpha = if (isDark) 0.22f else 0.14f),
+                    selectedLabelColor = if (isDark) SevenXTunePalette.TextPrimary else colorScheme.primary,
                 ),
                 onClick = { onValueUpdate(value) },
-                shape = RoundedCornerShape(16.dp),
-                border = null
+                shape = CircleShape,
+                border = BorderStroke(
+                    1.dp,
+                    if (selected) accent.copy(alpha = 0.50f) else sevenXTuneHairline(colorScheme),
+                ),
             )
 
             Spacer(Modifier.width(8.dp))
@@ -102,8 +118,11 @@ fun <Int> ChoiceChipsRow(
     currentValue: Int,
     onValueUpdate: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.isDarkCanvas()
+    val accent = if (isDark) SevenXTunePalette.Violet else colorScheme.primary
     var expandIconDegree by remember { mutableFloatStateOf(0f) }
     val rotationAnimation by animateFloatAsState(
         targetValue = expandIconDegree,
@@ -135,6 +154,7 @@ fun <Int> ChoiceChipsRow(
                             OptionStats.YEARS -> stringResource(id = R.string.years)
                             OptionStats.CONTINUOUS -> stringResource(id = R.string.continuous)
                         },
+                        fontWeight = FontWeight.SemiBold,
                     )
                 },
                 trailingIcon = {
@@ -144,12 +164,12 @@ fun <Int> ChoiceChipsRow(
                         modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
                     )
                 },
-                shape = RoundedCornerShape(16.dp),
-                border = null,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, sevenXTuneHairline(colorScheme)),
                 colors = AssistChipDefaults.assistChipColors(
-                    containerColor = containerColor,
-                    labelColor = MaterialTheme.colorScheme.onSurface
-                )
+                    containerColor = containerColor.copy(alpha = if (isDark) 0.72f else 0.92f),
+                    labelColor = colorScheme.onSurface,
+                ),
             )
 
             AnimatedVisibility(
@@ -192,17 +212,29 @@ fun <Int> ChoiceChipsRow(
                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
             ) {
                 chips.forEach { (value, label) ->
+                    val selected = currentValue == value
                     Spacer(Modifier.width(8.dp))
 
                     FilterChip(
-                        label = { Text(label) },
-                        selected = currentValue == value,
+                        label = {
+                            Text(
+                                text = label,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        },
+                        selected = selected,
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = containerColor,
+                            containerColor = containerColor.copy(alpha = if (isDark) 0.68f else 0.92f),
+                            labelColor = colorScheme.onSurfaceVariant,
+                            selectedContainerColor = accent.copy(alpha = if (isDark) 0.22f else 0.14f),
+                            selectedLabelColor = if (isDark) SevenXTunePalette.TextPrimary else colorScheme.primary,
                         ),
                         onClick = { onValueUpdate(value) },
-                        shape = RoundedCornerShape(16.dp),
-                        border = null
+                        shape = CircleShape,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) accent.copy(alpha = 0.50f) else sevenXTuneHairline(colorScheme),
+                        ),
                     )
                 }
             }
