@@ -6,10 +6,7 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,14 +27,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
- * A 7xTune editorial-style integration card component matching AboutScreen.
+ * Clean native Material 3 integration card component.
  * @param title The title of the settings group
  * @param items List of settings items to display
  */
@@ -52,12 +47,11 @@ fun IntegrationCard(
     ) {
         title?.let {
             Text(
-                text = it.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp, top = 8.dp)
+                text = it,
+                style = MaterialTheme.typography.labelLarge,
+                color = colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp, top = 8.dp)
             )
         }
 
@@ -66,9 +60,8 @@ fun IntegrationCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize(),
-                shape = RoundedCornerShape(22.dp),
-                color = colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.36f)),
+                shape = RoundedCornerShape(18.dp),
+                color = colorScheme.surfaceContainerLow,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
             ) {
@@ -77,7 +70,7 @@ fun IntegrationCard(
                         if (index > 0) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                color = colorScheme.outlineVariant.copy(alpha = 0.28f),
+                                color = colorScheme.outlineVariant.copy(alpha = 0.35f),
                             )
                         }
                         IntegrationCardItemRow(item = item)
@@ -89,7 +82,7 @@ fun IntegrationCard(
 }
 
 /**
- * Individual settings item row with 7xTune editorial styling
+ * Individual settings item row with clean native Material 3 styling
  */
 @Composable
 private fun IntegrationCardItemRow(
@@ -107,42 +100,28 @@ private fun IntegrationCardItemRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         item.icon?.let { icon ->
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        colorScheme.primary.copy(
-                            alpha = if (item.isHighlighted) 0.18f else 0.12f
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (item.showBadge) {
-                    BadgedBox(
-                        badge = {
-                            Badge(
-                                containerColor = colorScheme.error
-                            )
-                        }
-                    ) {
-                        Icon(
-                            painter = icon,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
-                        )
+            val iconTint = if (item.isHighlighted) colorScheme.primary else colorScheme.onSurfaceVariant
+            if (item.showBadge) {
+                BadgedBox(
+                    badge = {
+                        Badge(containerColor = colorScheme.error)
                     }
-                } else {
+                ) {
                     Icon(
                         painter = icon,
                         contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(19.dp)
+                        tint = iconTint,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
+            } else {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
             }
-
             Spacer(modifier = Modifier.width(14.dp))
         }
 
@@ -150,8 +129,7 @@ private fun IntegrationCardItemRow(
             modifier = Modifier.weight(1f)
         ) {
             ProvideTextStyle(
-                MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                MaterialTheme.typography.bodyLarge.copy(
                     color = colorScheme.onSurface
                 )
             ) {

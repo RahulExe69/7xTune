@@ -6,11 +6,7 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,14 +27,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
- * A 7xTune editorial-style settings group component matching AboutScreen.
+ * Clean native Material 3 settings group component.
  * @param title The title of the settings group
  * @param items List of settings items to display
  */
@@ -52,15 +46,13 @@ fun Material3SettingsGroup(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Uppercase editorial section label
         title?.let {
             Text(
-                text = it.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp, top = 8.dp)
+                text = it,
+                style = MaterialTheme.typography.labelLarge,
+                color = colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp, top = 8.dp)
             )
         }
 
@@ -69,16 +61,12 @@ fun Material3SettingsGroup(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = if (useLowContrast) {
-                    colorScheme.surfaceContainerLow
+                    colorScheme.surfaceContainerLowest
                 } else {
-                    colorScheme.surfaceContainer
+                    colorScheme.surfaceContainerLow
                 },
-                border = BorderStroke(
-                    1.dp,
-                    colorScheme.outlineVariant.copy(alpha = 0.36f)
-                ),
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
             ) {
@@ -87,7 +75,7 @@ fun Material3SettingsGroup(
                         if (index > 0) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                color = colorScheme.outlineVariant.copy(alpha = 0.28f),
+                                color = colorScheme.outlineVariant.copy(alpha = 0.35f),
                             )
                         }
                         Material3SettingsItemRow(item = item)
@@ -99,7 +87,7 @@ fun Material3SettingsGroup(
 }
 
 /**
- * Individual settings item row with 7xTune editorial styling
+ * Individual settings item row with clean native Material 3 styling
  */
 @Composable
 private fun Material3SettingsItemRow(
@@ -116,62 +104,46 @@ private fun Material3SettingsItemRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Custom leading content or Icon with soft-tinted rounded badge
         if (item.leadingContent != null) {
             item.leadingContent.invoke()
             Spacer(modifier = Modifier.width(14.dp))
         } else if (item.icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        colorScheme.primary.copy(
-                            alpha = if (item.isHighlighted) 0.18f else 0.12f
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val iconTint = if (!item.enabled) {
-                    colorScheme.onSurface.copy(alpha = 0.38f)
-                } else {
-                    colorScheme.primary
-                }
-                if (item.showBadge) {
-                    BadgedBox(
-                        badge = {
-                            Badge(
-                                containerColor = colorScheme.error
-                            )
-                        }
-                    ) {
-                        Icon(
-                            painter = item.icon,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(19.dp)
-                        )
+            val iconTint = if (!item.enabled) {
+                colorScheme.onSurface.copy(alpha = 0.38f)
+            } else if (item.isHighlighted) {
+                colorScheme.primary
+            } else {
+                colorScheme.onSurfaceVariant
+            }
+            if (item.showBadge) {
+                BadgedBox(
+                    badge = {
+                        Badge(containerColor = colorScheme.error)
                     }
-                } else {
+                ) {
                     Icon(
                         painter = item.icon,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
+            } else {
+                Icon(
+                    painter = item.icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
             }
-
             Spacer(modifier = Modifier.width(14.dp))
         }
 
-        // Title and description
         Column(
             modifier = Modifier.weight(1f)
         ) {
             ProvideTextStyle(
-                MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
+                MaterialTheme.typography.bodyLarge.copy(
                     color = if (!item.enabled) {
                         colorScheme.onSurface.copy(alpha = 0.38f)
                     } else {
@@ -198,7 +170,6 @@ private fun Material3SettingsItemRow(
             }
         }
 
-        // Trailing content
         item.trailingContent?.let { trailing ->
             Spacer(modifier = Modifier.width(8.dp))
             trailing()
