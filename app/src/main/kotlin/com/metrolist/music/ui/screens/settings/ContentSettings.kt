@@ -90,7 +90,10 @@ import com.metrolist.music.constants.ShowWrappedCardKey
 import com.metrolist.music.constants.TopSize
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.IconButton
+import androidx.compose.ui.graphics.luminance
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.DraggableLyricsProviderItem
 import com.metrolist.music.ui.component.DraggableLyricsProviderList
@@ -737,12 +740,15 @@ fun ContentSettings(
         )
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.content),
+        eyebrow = "PERSONALIZE",
+        subtitle = "Language, region, proxy, and browsing preferences.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.Violet else MaterialTheme.colorScheme.secondary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
+        Spacer(Modifier.height(8.dp))
         Material3SettingsGroup(
             title = stringResource(R.string.general),
             items = listOf(
@@ -1113,19 +1119,4 @@ fun ContentSettings(
         )
         Spacer(modifier = Modifier.height(16.dp))
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.content)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        }
-    )
 }

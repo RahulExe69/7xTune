@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -54,9 +55,11 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.ui.component.DefaultDialog
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.menu.AddToPlaylistDialogOnline
 import com.metrolist.music.ui.menu.CsvColumnMappingDialog
 import com.metrolist.music.ui.menu.CsvImportProgressDialog
@@ -160,19 +163,15 @@ fun BackupAndRestore(
             }
         }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.backup_restore),
+        eyebrow = "DATA & PRIVACY",
+        subtitle = "Back up, restore, and import your 7xTune library.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.ElectricBlue else MaterialTheme.colorScheme.primary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
-        Spacer(
-            Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Top,
-                ),
-            ),
-        )
+        Spacer(Modifier.height(8.dp))
 
         val appName = stringResource(R.string.app_name)
         Material3SettingsGroup(
@@ -216,21 +215,6 @@ fun BackupAndRestore(
                 ),
         )
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.backup_restore)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        },
-    )
 
     AddToPlaylistDialogOnline(
         isVisible = showChoosePlaylistDialogOnline,

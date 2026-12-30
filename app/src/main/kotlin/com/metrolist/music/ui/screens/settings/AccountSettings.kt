@@ -288,78 +288,24 @@ fun AccountSettings(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = "ACCOUNT",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.8.sp,
-                        color = colorScheme.onBackground,
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color =
-                            if (isLoggedIn) {
-                                Color(0xFF39D98A).copy(alpha = 0.16f)
-                            } else {
-                                colorScheme.surfaceContainerHigh
-                            },
-                        border = BorderStroke(
-                            1.dp,
-                            if (isLoggedIn) {
-                                Color(0xFF39D98A).copy(alpha = 0.42f)
-                            } else {
-                                colorScheme.outlineVariant.copy(alpha = 0.36f)
-                            },
-                        ),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isLoggedIn) Color(0xFF39D98A) else colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                        ),
-                            )
-                            Text(
-                                text = if (isLoggedIn) "SYNCED" else "GUEST",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isLoggedIn) Color(0xFF39D98A) else colorScheme.onSurfaceVariant,
-                                letterSpacing = 0.8.sp,
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.account),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onBackground,
+                )
 
-                Surface(
-                    shape = CircleShape,
-                    color = colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.34f)),
+                IconButton(
+                    onClick = onClose,
                 ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.close),
-                            contentDescription = stringResource(R.string.cd_back),
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.close),
+                        contentDescription = stringResource(R.string.cd_back),
+                    )
                 }
             }
 
-            // Centered gradient-lit identity spotlight
+            // Clean native identity card
             AccountIdentitySpotlight(
                 isLoggedIn = isLoggedIn,
                 isDark = isDark,
@@ -388,239 +334,177 @@ fun AccountSettings(
                     Surface(
                         onClick = { uriHandler.openUri(downloadUrl) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        color = colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            Brush.horizontalGradient(
-                                listOf(
-                                    SevenXTunePalette.ElectricBlue.copy(alpha = 0.65f),
-                                    SevenXTunePalette.Violet.copy(alpha = 0.65f),
-                                ),
-                            ),
-                        ),
+                        shape = RoundedCornerShape(18.dp),
+                        color = colorScheme.primaryContainer,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(colorScheme.primary.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.update),
-                                    contentDescription = null,
-                                    tint = colorScheme.primary,
-                                    modifier = Modifier.size(21.dp),
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(R.drawable.update),
+                                contentDescription = null,
+                                tint = colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.new_version_available),
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onPrimaryContainer,
                                 )
                                 Text(
-                                    text = "Version $latestVersionName ready to download",
+                                    text = latestVersionName,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
+                                    color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                 )
                             }
-                            Surface(
-                                shape = CircleShape,
-                                color = colorScheme.primary,
-                            ) {
-                                Text(
-                                    text = "NEW",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Black,
-                                    color = colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Quick Bento actions when signed in
-            if (isLoggedIn) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AccountQuickTile(
-                        iconRes = R.drawable.account,
-                        title = stringResource(R.string.switch_youtube_channel),
-                        subtitle = accountChannelHandle.ifBlank { "Manage channels" },
-                        accentColor = if (isDark) SevenXTunePalette.ElectricBlue else colorScheme.primary,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = {
-                            onClose()
-                            navController.navigate("switch_channel")
-                        },
-                    )
-                    AccountQuickTile(
-                        iconRes = R.drawable.token,
-                        title = if (showToken) "Edit token" else "Token access",
-                        subtitle = if (showToken) stringResource(R.string.token_shown) else stringResource(R.string.token_hidden),
-                        accentColor = if (isDark) SevenXTunePalette.PulsePink else colorScheme.tertiary,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = openTokenFlow,
-                    )
-                }
-            }
-
-            // Sync & Browsing 2-column Bento toggles
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "SYNC & BROWSING",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.6.sp,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                    if (!isLoggedIn) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
                             Icon(
-                                painter = painterResource(R.drawable.lock),
+                                painter = painterResource(R.drawable.navigate_next),
                                 contentDescription = null,
-                                tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = "Sign in to enable",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                tint = colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
                 }
+            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AccountToggleTile(
-                        iconRes = R.drawable.explore_outlined,
-                        title = stringResource(R.string.more_content),
-                        subtitle = "Extra feeds from your account",
-                        enabled = isLoggedIn,
-                        checked = useLoginForBrowse,
-                        accentColor = if (isDark) SevenXTunePalette.ElectricBlue else colorScheme.primary,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onCheckedChange = {
-                            YouTube.useLoginForBrowse = it
-                            onUseLoginForBrowseChange(it)
-                        },
+            // Account actions when signed in
+            if (isLoggedIn) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.account),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
-                    AccountToggleTile(
-                        iconRes = R.drawable.sync,
-                        title = stringResource(R.string.yt_sync),
-                        subtitle = "Auto-sync library changes",
-                        enabled = isLoggedIn,
-                        checked = ytmSync,
-                        accentColor = if (isDark) SevenXTunePalette.Violet else colorScheme.secondary,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onCheckedChange = onYtmSyncChange,
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = colorScheme.surfaceContainerLow,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            AccountMenuRow(
+                                iconRes = R.drawable.account,
+                                title = stringResource(R.string.switch_youtube_channel),
+                                trailingText = accountChannelHandle.ifBlank { null },
+                                onClick = {
+                                    onClose()
+                                    navController.navigate("switch_channel")
+                                },
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                                color = colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            )
+                            AccountMenuRow(
+                                iconRes = R.drawable.token,
+                                title = if (showToken) stringResource(R.string.token_shown) else stringResource(R.string.token_hidden),
+                                onClick = openTokenFlow,
+                            )
+                        }
+                    }
                 }
             }
 
-            // Connected services & utility directory
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Sync & Browsing grouped rows
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "SERVICES",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "Sync",
+                    style = MaterialTheme.typography.labelLarge,
                     color = colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.6.sp,
-                    modifier = Modifier.padding(start = 4.dp),
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
 
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(colorScheme.surfaceContainerLow)
-                            .border(
-                                1.dp,
-                                colorScheme.outlineVariant.copy(alpha = 0.34f),
-                                RoundedCornerShape(22.dp),
-                            ),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colorScheme.surfaceContainerLow,
                 ) {
-                    AccountMenuRow(
-                        iconRes = R.drawable.integration,
-                        title = stringResource(R.string.integrations),
-                        subtitle = "Connect Discord, Last.fm & supported services",
-                        accentColor = if (isDark) SevenXTunePalette.Violet else colorScheme.primary,
-                        onClick = {
-                            onClose()
-                            navController.navigate("settings/integrations")
-                        },
-                    )
-                    if (!isLoggedIn) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        AccountSwitchRow(
+                            iconRes = R.drawable.explore_outlined,
+                            title = stringResource(R.string.more_content),
+                            enabled = isLoggedIn,
+                            checked = useLoginForBrowse,
+                            onCheckedChange = {
+                                YouTube.useLoginForBrowse = it
+                                onUseLoginForBrowseChange(it)
+                            },
+                        )
                         HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = colorScheme.outlineVariant.copy(alpha = 0.32f),
+                            modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                            color = colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        )
+                        AccountSwitchRow(
+                            iconRes = R.drawable.sync,
+                            title = stringResource(R.string.yt_sync),
+                            enabled = isLoggedIn,
+                            checked = ytmSync,
+                            onCheckedChange = onYtmSyncChange,
+                        )
+                    }
+                }
+            }
+
+            // Services & app info
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "More",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colorScheme.surfaceContainerLow,
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        AccountMenuRow(
+                            iconRes = R.drawable.integration,
+                            title = stringResource(R.string.integrations),
+                            onClick = {
+                                onClose()
+                                navController.navigate("settings/integrations")
+                            },
+                        )
+                        if (!isLoggedIn) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                                color = colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            )
+                            AccountMenuRow(
+                                iconRes = R.drawable.token,
+                                title = stringResource(R.string.advanced_login),
+                                onClick = openTokenFlow,
+                            )
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                            color = colorScheme.outlineVariant.copy(alpha = 0.35f),
                         )
                         AccountMenuRow(
-                            iconRes = R.drawable.token,
-                            title = stringResource(R.string.advanced_login),
-                            subtitle = "Import a YouTube Music auth token",
-                            accentColor = if (isDark) SevenXTunePalette.PulsePink else colorScheme.tertiary,
-                            onClick = openTokenFlow,
+                            iconRes = R.drawable.info,
+                            title = stringResource(R.string.about),
+                            trailingText = "v${BuildConfig.VERSION_NAME}",
+                            onClick = {
+                                onClose()
+                                navController.navigate("settings/about")
+                            },
                         )
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = colorScheme.outlineVariant.copy(alpha = 0.32f),
-                    )
-                    AccountMenuRow(
-                        iconRes = R.drawable.info,
-                        title = stringResource(R.string.about),
-                        subtitle = "${stringResource(R.string.app_name)} • Version ${BuildConfig.VERSION_NAME}",
-                        accentColor = if (isDark) SevenXTunePalette.ElectricBlue else colorScheme.secondary,
-                        onClick = {
-                            onClose()
-                            navController.navigate("settings/about")
-                        },
-                    )
                 }
             }
 
-            // Minimal footer build signature
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "${stringResource(R.string.app_name)}  •  v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                )
-            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
@@ -637,71 +521,24 @@ private fun AccountIdentitySpotlight(
     onSecondaryAction: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val cardGradient =
-        if (isDark) {
-            Brush.linearGradient(
-                colors = listOf(
-                    SevenXTunePalette.SurfaceBright,
-                    SevenXTunePalette.Surface,
-                ),
-            )
-        } else {
-            Brush.linearGradient(
-                colors = listOf(
-                    colorScheme.surfaceContainerHigh,
-                    colorScheme.surfaceContainerLow,
-                ),
-            )
-        }
 
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(cardGradient)
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            SevenXTunePalette.Violet.copy(alpha = if (isDark) 0.45f else 0.25f),
-                            SevenXTunePalette.ElectricBlue.copy(alpha = if (isDark) 0.30f else 0.16f),
-                            SevenXTunePalette.PulsePink.copy(alpha = if (isDark) 0.22f else 0.12f),
-                        ),
-                    ),
-                    shape = RoundedCornerShape(30.dp),
-                )
-                .padding(horizontal = 22.dp, vertical = 26.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Luminous orbital avatar ring
             Box(
                 modifier =
                     Modifier
-                        .size(86.dp)
-                        .border(
-                            width = 2.dp,
-                            brush = Brush.linearGradient(
-                                listOf(
-                                    SevenXTunePalette.ElectricBlue,
-                                    SevenXTunePalette.Violet,
-                                    SevenXTunePalette.PulsePink,
-                                ),
-                            ),
-                            shape = CircleShape,
-                        )
-                        .padding(5.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (isDark) {
-                                SevenXTunePalette.SurfaceHighlight
-                            } else {
-                                colorScheme.primaryContainer
-                            },
-                        ),
+                        .background(colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isLoggedIn && !accountImageUrl.isNullOrBlank()) {
@@ -713,160 +550,104 @@ private fun AccountIdentitySpotlight(
                     )
                 } else {
                     Icon(
-                        painter = painterResource(if (isLoggedIn) R.drawable.person else R.drawable.app_logo),
+                        painter = painterResource(if (isLoggedIn) R.drawable.person else R.drawable.ic_launcher_monochrome),
                         contentDescription = null,
-                        tint = if (isDark) SevenXTunePalette.TextPrimary else colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(if (isLoggedIn) 38.dp else 56.dp),
+                        tint = colorScheme.onSurface,
+                        modifier = Modifier.size(if (isLoggedIn) 34.dp else 48.dp),
                     )
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             Text(
                 text =
                     if (isLoggedIn) {
                         accountName.ifBlank { stringResource(R.string.login) }
                     } else {
-                        "Make 7xTune yours"
+                        stringResource(R.string.login)
                     },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Spacer(Modifier.height(6.dp))
-
-            if (isLoggedIn) {
-                if (accountEmail.isNotBlank()) {
-                    Text(
-                        text = accountEmail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (accountChannelHandle.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = colorScheme.primary.copy(alpha = 0.14f),
-                    ) {
-                        Text(
-                            text = accountChannelHandle,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        )
-                    }
-                }
-            } else {
+            if (isLoggedIn && accountEmail.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Sign in with YouTube Music to sync playlists, likes, and personalized picks.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = accountEmail,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    lineHeight = 20.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-
-                Spacer(Modifier.height(14.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AccountBenefitPill("Playlists")
-                    AccountBenefitPill("Likes")
-                    AccountBenefitPill("Smart Mix")
-                }
+            } else if (!isLoggedIn) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Sync playlists and likes with YouTube Music",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // Side-by-side split action dock
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Primary gradient CTA
-                Box(
-                    modifier =
-                        Modifier
-                            .weight(1.35f)
-                            .height(50.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        SevenXTunePalette.Violet,
-                                        SevenXTunePalette.ElectricBlue,
-                                    ),
-                                ),
-                            )
-                            .clickable(onClick = onPrimaryAction),
-                    contentAlignment = Alignment.Center,
+                Surface(
+                    onClick = onPrimaryAction,
+                    modifier = Modifier.weight(1.2f).height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = colorScheme.primary,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.Center,
                     ) {
                         Icon(
                             painter = painterResource(if (isLoggedIn) R.drawable.person else R.drawable.login),
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = colorScheme.onPrimary,
                             modifier = Modifier.size(18.dp),
                         )
+                        Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isLoggedIn) "View profile" else stringResource(R.string.login),
+                            text = if (isLoggedIn) stringResource(R.string.account) else stringResource(R.string.login),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.onPrimary,
                             maxLines = 1,
                         )
                     }
                 }
 
-                // Secondary action
                 Surface(
                     onClick = onSecondaryAction,
-                    modifier = Modifier.weight(1f).height(50.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color =
-                        if (isLoggedIn) {
-                            colorScheme.error.copy(alpha = 0.10f)
-                        } else {
-                            colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)
-                        },
-                    border = BorderStroke(
-                        1.dp,
-                        if (isLoggedIn) {
-                            colorScheme.error.copy(alpha = 0.36f)
-                        } else {
-                            colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        },
-                    ),
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isLoggedIn) colorScheme.errorContainer.copy(alpha = 0.6f) else colorScheme.surfaceContainerHigh,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp),
                     ) {
                         Icon(
                             painter = painterResource(if (isLoggedIn) R.drawable.logout else R.drawable.token),
                             contentDescription = null,
                             tint = if (isLoggedIn) colorScheme.error else colorScheme.onSurface,
-                            modifier = Modifier.size(17.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = if (isLoggedIn) stringResource(R.string.action_logout) else "Token",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             color = if (isLoggedIn) colorScheme.error else colorScheme.onSurface,
                             maxLines = 1,
                         )
@@ -878,170 +659,51 @@ private fun AccountIdentitySpotlight(
 }
 
 @Composable
-private fun AccountBenefitPill(label: String) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        shape = CircleShape,
-        color = colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.28f)),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-        )
-    }
-}
-
-@Composable
-private fun AccountQuickTile(
+private fun AccountSwitchRow(
     iconRes: Int,
     title: String,
-    subtitle: String,
-    accentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(accentColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 15.sp,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountToggleTile(
-    iconRes: Int,
-    title: String,
-    subtitle: String,
     enabled: Boolean,
     checked: Boolean,
-    accentColor: Color,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = { if (enabled) onCheckedChange(!checked) },
-        enabled = enabled,
-        modifier = modifier.alpha(if (enabled) 1f else 0.62f),
-        shape = RoundedCornerShape(22.dp),
-        color =
-            if (enabled && checked) {
-                accentColor.copy(alpha = 0.10f)
-            } else {
-                colorScheme.surfaceContainerLow
-            },
-        border = BorderStroke(
-            1.dp,
-            if (enabled && checked) {
-                accentColor.copy(alpha = 0.38f)
-            } else {
-                colorScheme.outlineVariant.copy(alpha = 0.32f)
-            },
-        ),
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.5f)
+                .clickable(enabled = enabled) { onCheckedChange(!checked) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accentColor.copy(alpha = if (enabled) 0.18f else 0.10f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = if (enabled) accentColor else colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Switch(
-                    enabled = enabled,
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    thumbContent = {
-                        Icon(
-                            painter = painterResource(id = if (checked) R.drawable.check else R.drawable.close),
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    },
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            enabled = enabled,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            thumbContent = {
+                Icon(
+                    painter = painterResource(id = if (checked) R.drawable.check else R.drawable.close),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
                 )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 18.sp,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    lineHeight = 15.sp,
-                )
-            }
-        }
+            },
+        )
     }
 }
 
@@ -1049,8 +711,7 @@ private fun AccountToggleTile(
 private fun AccountMenuRow(
     iconRes: Int,
     title: String,
-    subtitle: String,
-    accentColor: Color,
+    trailingText: String? = null,
     onClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -1058,48 +719,39 @@ private fun AccountMenuRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 66.dp)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(accentColor.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (!trailingText.isNullOrBlank()) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = subtitle,
+                text = trailingText,
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 6.dp),
             )
         }
-
         Icon(
             painter = painterResource(R.drawable.navigate_next),
             contentDescription = null,
-            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.size(20.dp),
         )
     }
 }
+

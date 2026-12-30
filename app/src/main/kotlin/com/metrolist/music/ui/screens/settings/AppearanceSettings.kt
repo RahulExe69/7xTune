@@ -103,7 +103,10 @@ import com.metrolist.music.constants.UseNewPlayerDesignKey
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.IconButton
+import androidx.compose.ui.graphics.luminance
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.PlayerSliderTrack
 import com.metrolist.music.ui.component.SquigglySlider
@@ -883,12 +886,15 @@ fun AppearanceSettings(
         }
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.appearance),
+        eyebrow = "PERSONALIZE",
+        subtitle = "Themes, colours, typography, navigation, and display.",
+        accentColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) SevenXTunePalette.PulsePink else MaterialTheme.colorScheme.tertiary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
+        Spacer(Modifier.height(8.dp))
         Material3SettingsGroup(
             title = stringResource(R.string.theme),
             items =
@@ -1813,21 +1819,6 @@ fun AppearanceSettings(
             }
         }
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.appearance)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        },
-    )
 }
 
 enum class DarkMode {

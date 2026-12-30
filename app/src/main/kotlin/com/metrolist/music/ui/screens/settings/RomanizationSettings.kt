@@ -5,39 +5,34 @@
 
 package com.metrolist.music.ui.screens.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.constants.LyricsRomanizeAsMainKey
 import com.metrolist.music.constants.LyricsRomanizeCyrillicByLineKey
 import com.metrolist.music.constants.LyricsRomanizeList
-import com.metrolist.music.ui.component.IconButton
+import com.metrolist.music.ui.component.EditorialSettingsScaffold
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
+import com.metrolist.music.ui.theme.SevenXTunePalette
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.rememberPreference
 
@@ -56,11 +51,13 @@ val defaultList = mutableListOf(
     "Macedonian" to true,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RomanizationSettings(
     navController: NavController
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.background.luminance() < 0.5f
+
     val (pref, prefValue) = rememberPreference(LyricsRomanizeList, "")
 
     val initialList = remember(pref) {
@@ -97,12 +94,16 @@ fun RomanizationSettings(
 
     val checkboxesList: MutableList<Material3SettingsItem> = mutableListOf()
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+    EditorialSettingsScaffold(
+        title = stringResource(R.string.lyrics_romanize_title),
+        eyebrow = "LYRICS",
+        subtitle = "Choose how non-Latin lyrics are romanized.",
+        accentColor = if (isDark) SevenXTunePalette.Magenta else colorScheme.primary,
+        onBack = navController::navigateUp,
+        onLongBack = navController::backToMain,
     ) {
+        Spacer(Modifier.height(8.dp))
+
         Material3SettingsGroup(
             title = stringResource(R.string.options),
             items = listOf(
@@ -123,7 +124,8 @@ fun RomanizationSettings(
                             }
                         )
                     },
-                    icon = painterResource(R.drawable.queue_music)
+                    icon = painterResource(R.drawable.queue_music),
+                    onClick = { onLyricsRomanizeAsMainChange(!lyricsRomanizeAsMain) },
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.line_by_line_option_title)) },
@@ -142,15 +144,16 @@ fun RomanizationSettings(
                             }
                         )
                     },
-                    icon = painterResource(R.drawable.info)
+                    icon = painterResource(R.drawable.info),
+                    onClick = { onLyricsRomanizeCyrillicByLineChange(!lyricsRomanizeCyrillicByLine) },
                 )
             )
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         checkboxesList += Material3SettingsItem(
-            title = { Text("Play all") },
+            title = { Text("Select all") },
             trailingContent = {
                 TriStateCheckbox(
                     state = parentState,
@@ -163,7 +166,14 @@ fun RomanizationSettings(
                     }
                 )
             },
-            icon = painterResource(R.drawable.info)
+            icon = painterResource(R.drawable.check),
+            onClick = {
+                val newState = parentState != ToggleableState.On
+                states.forEachIndexed { index, (language, _) ->
+                    states[index] = Pair(language, newState)
+                }
+                prefValue(states.joinToString(",") { (lang, c) -> "$lang:$c" })
+            },
         )
 
         states.forEachIndexed { index, (language, checked) ->
@@ -178,7 +188,12 @@ fun RomanizationSettings(
                         }
                     )
                 },
-                icon = painterResource(R.drawable.language)
+                icon = painterResource(R.drawable.language),
+                onClick = {
+                    val newChecked = !checked
+                    states[index] = Pair(language, newChecked)
+                    prefValue(states.joinToString(",") { (lang, c) -> "$lang:$c" })
+                },
             )
         }
 
@@ -187,19 +202,4 @@ fun RomanizationSettings(
             items = checkboxesList
         )
     }
-
-    TopAppBar(
-        title = { Text(stringResource(R.string.lyrics_romanize_title)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
-                )
-            }
-        }
-    )
 }

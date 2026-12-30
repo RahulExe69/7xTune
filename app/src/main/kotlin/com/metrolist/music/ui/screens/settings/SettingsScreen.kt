@@ -10,45 +10,40 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
@@ -56,20 +51,16 @@ import com.metrolist.music.BuildConfig
 import com.metrolist.music.LocalChangelogState
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.ReleaseNotesCard
-import com.metrolist.music.ui.component.MidnightSurface
-import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.Updater
 
-private data class SettingsEntry(
+private data class SettingsRowItem(
     val icon: Painter,
     val title: String,
-    val description: String,
+    val trailingText: String? = null,
     val onClick: () -> Unit,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     navController: NavController,
@@ -77,6 +68,10 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val windowInsets = LocalPlayerAwareWindowInsets.current
+    val scrollState = rememberScrollState()
+    val colorScheme = MaterialTheme.colorScheme
+
     val isAndroid12OrLater = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val hasAndroidAuto =
         remember {
@@ -88,323 +83,267 @@ fun SettingsScreen(
             }
         }
 
+    val hasUpdate = BuildConfig.UPDATER_AVAILABLE && latestVersionName != BuildConfig.BASE_VERSION_NAME
+    val showChangelog = LocalChangelogState.current
+
+    // MainActivity already renders the top bar for the top-level Settings tab.
     Column(
-        Modifier
-            .windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                ),
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(colorScheme.background)
+                .verticalScroll(scrollState)
+                .windowInsetsPadding(
+                    windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                )
+                .padding(horizontal = 16.dp),
     ) {
         Spacer(
             Modifier.windowInsetsPadding(
-                LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
+                windowInsets.only(WindowInsetsSides.Top),
             ),
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
 
-        Spacer(Modifier.height(22.dp))
-
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_section_ui),
-            entries = listOf(
-                SettingsEntry(
-                    painterResource(R.drawable.palette),
-                    stringResource(R.string.appearance),
-                    "Themes, colours, navigation and display",
-                ) { navController.navigate("settings/appearance") },
-            ),
-        )
-
-        Spacer(Modifier.height(14.dp))
-
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_section_player_content),
-            entries = listOf(
-                SettingsEntry(
-                    painterResource(R.drawable.play),
-                    stringResource(R.string.player_and_audio),
-                    "Playback, controls, downloads and audio behaviour",
-                ) { navController.navigate("settings/player") },
-                SettingsEntry(
-                    painterResource(R.drawable.language),
-                    stringResource(R.string.content),
-                    "Language, regional content and browsing preferences",
-                ) { navController.navigate("settings/content") },
-                SettingsEntry(
-                    painterResource(R.drawable.translate),
-                    stringResource(R.string.ai_lyrics_translation),
-                    "Translation providers and lyric language options",
-                ) { navController.navigate("settings/ai") },
-            ),
-        )
-
-        if (hasAndroidAuto) {
-            Spacer(Modifier.height(14.dp))
-            SettingsSectionCard(
-                title = "Android Auto",
-                entries = listOf(
-                    SettingsEntry(
-                        painterResource(R.drawable.ic_android_auto),
-                        stringResource(R.string.android_auto),
-                        "Control how 7xTune appears in Android Auto",
-                    ) { navController.navigate("settings/android_auto") },
-                ),
-            )
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_section_privacy),
-            entries = listOf(
-                SettingsEntry(
-                    painterResource(R.drawable.security),
-                    stringResource(R.string.privacy),
-                    "Permissions, privacy controls and local app behaviour",
-                ) { navController.navigate("settings/privacy") },
-            ),
-        )
-
-        Spacer(Modifier.height(14.dp))
-
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_section_storage),
-            entries = listOf(
-                SettingsEntry(
-                    painterResource(R.drawable.storage),
-                    stringResource(R.string.storage),
-                    "Downloads, cache and storage usage",
-                ) { navController.navigate("settings/storage") },
-                SettingsEntry(
-                    painterResource(R.drawable.restore),
-                    stringResource(R.string.backup_restore),
-                    "Back up and restore your 7xTune data",
-                ) { navController.navigate("settings/backup_restore") },
-            ),
-        )
-
-        Spacer(Modifier.height(14.dp))
-
-        val showChangelog = LocalChangelogState.current
-        val systemEntries = buildList {
-            if (isAndroid12OrLater) {
-                add(
-                    SettingsEntry(
-                        painterResource(R.drawable.link),
-                        stringResource(R.string.default_links),
-                        "Choose whether 7xTune handles supported links",
-                    ) {
-                        try {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                                    "package:${context.packageName}".toUri(),
-                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, R.string.open_app_settings_error, Toast.LENGTH_LONG).show()
-                        } catch (_: SecurityException) {
-                            Toast.makeText(context, R.string.open_app_settings_error, Toast.LENGTH_LONG).show()
-                        }
-                    },
-                )
-            }
-
-            if (BuildConfig.UPDATER_AVAILABLE) {
-                add(
-                    SettingsEntry(
-                        painterResource(R.drawable.update),
-                        stringResource(R.string.updater),
-                        "Check and manage 7xTune updates",
-                    ) { navController.navigate("settings/updater") },
-                )
-            }
-
-            add(
-                SettingsEntry(
-                    painterResource(R.drawable.newspaper),
-                    stringResource(R.string.changelog),
-                    "See what changed in recent releases",
-                ) { showChangelog.value = true },
-            )
-
-        }
-
-        SettingsSectionCard(
-            title = stringResource(R.string.settings_section_system),
-            entries = systemEntries,
-        )
-
-        if (BuildConfig.UPDATER_AVAILABLE && latestVersionName != BuildConfig.BASE_VERSION_NAME) {
+        if (hasUpdate) {
             val releaseInfo = Updater.getCachedLatestRelease()
             val downloadUrl = releaseInfo?.let { Updater.getDownloadUrlForCurrentVariant(it) }
 
             if (downloadUrl != null) {
-                Spacer(Modifier.height(14.dp))
-                Card(
+                Surface(
                     onClick = { uriHandler.openUri(downloadUrl) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colorScheme.primaryContainer,
                 ) {
                     Row(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.update),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(26.dp),
+                            tint = colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
                         )
+                        Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.new_version_available),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onPrimaryContainer,
                             )
                             Text(
                                 text = latestVersionName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             )
                         }
                         Icon(
                             painter = painterResource(R.drawable.navigate_next),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            tint = colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
+                Spacer(Modifier.height(12.dp))
             }
-        }
 
-        if (BuildConfig.UPDATER_AVAILABLE && latestVersionName != BuildConfig.BASE_VERSION_NAME) {
-            Spacer(Modifier.height(14.dp))
             ReleaseNotesCard()
+            Spacer(Modifier.height(18.dp))
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        SettingsSectionCard(
-            title = "7x",
-            entries = listOf(
-                SettingsEntry(
-                    painterResource(R.drawable.info),
-                    stringResource(R.string.about),
-                    "A little about 7xTune and its creator",
-                ) { navController.navigate("settings/about") },
+        SettingsGroupCard(
+            title = stringResource(R.string.appearance),
+            items = listOf(
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.palette),
+                    title = stringResource(R.string.appearance),
+                ) { navController.navigate("settings/appearance") },
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.language),
+                    title = stringResource(R.string.content),
+                ) { navController.navigate("settings/content") },
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.translate),
+                    title = stringResource(R.string.ai_lyrics_translation),
+                ) { navController.navigate("settings/ai") },
             ),
         )
 
         Spacer(Modifier.height(20.dp))
-    }
 
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.surface,
-        ),
-        title = { Text(stringResource(R.string.settings)) },
-        navigationIcon = {
-            IconButton(
-                onClick = navController::navigateUp,
-                onLongClick = navController::backToMain,
-            ) {
-                Icon(
-                    painterResource(R.drawable.arrow_back),
-                    contentDescription = null,
+        SettingsGroupCard(
+            title = stringResource(R.string.player_and_audio),
+            items = buildList {
+                add(
+                    SettingsRowItem(
+                        icon = painterResource(R.drawable.play),
+                        title = stringResource(R.string.player_and_audio),
+                    ) { navController.navigate("settings/player") },
                 )
-            }
-        },
-    )
-}
+                add(
+                    SettingsRowItem(
+                        icon = painterResource(R.drawable.integration),
+                        title = stringResource(R.string.integrations),
+                    ) { navController.navigate("settings/integrations") },
+                )
+                if (hasAndroidAuto) {
+                    add(
+                        SettingsRowItem(
+                            icon = painterResource(R.drawable.ic_android_auto),
+                            title = stringResource(R.string.android_auto),
+                        ) { navController.navigate("settings/android_auto") },
+                    )
+                }
+            },
+        )
 
-@Composable
-private fun SettingsSectionCard(
-    title: String,
-    entries: List<SettingsEntry>,
-) {
-    MidnightSurface(
-        modifier = Modifier.fillMaxWidth(),
-        bordered = true,
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            )
+        Spacer(Modifier.height(20.dp))
 
-            entries.forEachIndexed { index, entry ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 18.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        SettingsGroupCard(
+            title = stringResource(R.string.settings_section_storage),
+            items = listOf(
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.storage),
+                    title = stringResource(R.string.storage),
+                ) { navController.navigate("settings/storage") },
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.restore),
+                    title = stringResource(R.string.backup_restore),
+                ) { navController.navigate("settings/backup_restore") },
+                SettingsRowItem(
+                    icon = painterResource(R.drawable.security),
+                    title = stringResource(R.string.privacy),
+                ) { navController.navigate("settings/privacy") },
+            ),
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        SettingsGroupCard(
+            title = stringResource(R.string.settings_section_system),
+            items = buildList {
+                if (isAndroid12OrLater) {
+                    add(
+                        SettingsRowItem(
+                            icon = painterResource(R.drawable.link),
+                            title = stringResource(R.string.default_links),
+                        ) {
+                            try {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                                        "package:${context.packageName}".toUri(),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, R.string.open_app_settings_error, Toast.LENGTH_LONG).show()
+                            } catch (_: SecurityException) {
+                                Toast.makeText(context, R.string.open_app_settings_error, Toast.LENGTH_LONG).show()
+                            }
+                        },
                     )
                 }
 
-                androidx.compose.material3.Surface(
-                    onClick = entry.onClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ) {
+                if (BuildConfig.UPDATER_AVAILABLE) {
+                    add(
+                        SettingsRowItem(
+                            icon = painterResource(R.drawable.update),
+                            title = stringResource(R.string.updater),
+                        ) { navController.navigate("settings/updater") },
+                    )
+                }
+
+                add(
+                    SettingsRowItem(
+                        icon = painterResource(R.drawable.newspaper),
+                        title = stringResource(R.string.changelog),
+                    ) { showChangelog.value = true },
+                )
+
+                add(
+                    SettingsRowItem(
+                        icon = painterResource(R.drawable.info),
+                        title = stringResource(R.string.about),
+                        trailingText = "v${BuildConfig.VERSION_NAME}",
+                    ) { navController.navigate("settings/about") },
+                )
+            },
+        )
+
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun SettingsGroupCard(
+    title: String,
+    items: List<SettingsRowItem>,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.primary,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = colorScheme.surfaceContainerLow,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                items.forEachIndexed { index, item ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                            color = colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        )
+                    }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 76.dp)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = item.onClick)
+                                .padding(horizontal = 16.dp, vertical = 15.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = entry.icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-
-                        Column(
+                        Icon(
+                            painter = item.icon,
+                            contentDescription = null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
+                        )
+                        if (!item.trailingText.isNullOrBlank()) {
                             Text(
-                                text = entry.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = entry.description,
+                                text = item.trailingText,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                color = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(end = 6.dp),
                             )
                         }
-
                         Icon(
                             painter = painterResource(R.drawable.navigate_next),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
