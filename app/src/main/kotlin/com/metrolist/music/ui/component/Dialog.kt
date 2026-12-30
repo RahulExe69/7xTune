@@ -148,12 +148,13 @@ fun AccountSettingsDialog(
             DialogProperties(
                 usePlatformDefaultWidth = false,
                 dismissOnClickOutside = true,
+                decorFitsSystemWindows = false,
             ),
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             shape = RoundedCornerShape(0.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.background,
             tonalElevation = 0.dp,
         ) {
             AccountSettings(
