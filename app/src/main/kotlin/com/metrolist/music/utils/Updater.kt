@@ -26,6 +26,7 @@ data class ReleaseAsset(
     val name: String,
     val downloadUrl: String,
     val size: Long,
+    val sha256: String?,
     val architecture: String,
     val variant: String // "foss" or "gms"
 )
@@ -95,6 +96,8 @@ object Updater {
             
             val downloadUrl = asset.getString("browser_download_url")
             val size = asset.getLong("size")
+            val sha256 = asset.optString("digest").removePrefix("sha256:")
+                .takeIf { it.matches(Regex("[0-9a-fA-F]{64}")) }
             
             // Parse architecture and variant from filename
             val (arch, variant) = when {
@@ -115,7 +118,7 @@ object Updater {
             }
             
             if (arch != null && variant != null) {
-                assets.add(ReleaseAsset(name, downloadUrl, size, arch, variant))
+                assets.add(ReleaseAsset(name, downloadUrl, size, sha256, arch, variant))
             }
         }
         
@@ -257,13 +260,16 @@ object Updater {
     /**
      * Get the download URL for the correct app variant
      */
-    fun getDownloadUrlForCurrentVariant(releaseInfo: ReleaseInfo): String? {
+    fun getAssetForCurrentVariant(releaseInfo: ReleaseInfo): ReleaseAsset? {
         val (currentArch, currentVariant) = getCurrentAppVariant()
-        
-        return releaseInfo.assets
-            .find { it.architecture == currentArch && it.variant == currentVariant }
-            ?.downloadUrl
+        return releaseInfo.assets.find {
+            it.architecture == currentArch && it.variant == currentVariant && it.sha256 != null
+        }
     }
+
+    /** Keeps legacy UI callers from offering an asset that cannot be verified. */
+    fun getDownloadUrlForCurrentVariant(releaseInfo: ReleaseInfo): String? =
+        getAssetForCurrentVariant(releaseInfo)?.downloadUrl
 
     /**
      * Check whether the latest public release is newer than this installation.

@@ -262,7 +262,7 @@ object InnerTubeXPlayer {
 
         private companion object {
             const val PLAYER_CONFIG_URL =
-                "https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json"
+                "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
         }
     }
 

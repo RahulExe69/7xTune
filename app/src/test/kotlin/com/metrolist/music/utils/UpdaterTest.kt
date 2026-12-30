@@ -53,6 +53,23 @@ class UpdaterTest {
     }
 
     @Test
+    fun rejectsReleaseAssetsWithoutGitHubSha256Digest() {
+        val response = """
+            {
+              "tag_name": "v1.2.3",
+              "published_at": "2026-09-05T12:00:00Z",
+              "assets": [{
+                "name": "7xTune-v1.2.3-release.apk",
+                "browser_download_url": "https://example.com/7xTune.apk",
+                "size": 42
+              }]
+            }
+        """.trimIndent()
+
+        assertNull(Updater.parseKmpRelease(response)?.assets?.singleOrNull()?.sha256)
+    }
+
+    @Test
     fun parsesKmpReleaseArtifact() {
         val response =
             """
@@ -63,7 +80,8 @@ class UpdaterTest {
               "assets": [{
                 "name": "7xTune-v1.2.3-release.apk",
                 "browser_download_url": "https://example.com/Metrolist.apk",
-                "size": 42
+                "size": 42,
+                "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
               }]
             }
             """.trimIndent()
@@ -72,6 +90,10 @@ class UpdaterTest {
         assertEquals("1.2.3", release.versionName)
         assertEquals("", release.description)
         assertEquals("https://example.com/Metrolist.apk", release.assets.single().downloadUrl)
+        assertEquals(
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            release.assets.single().sha256,
+        )
         assertNull(Updater.parseKmpRelease(response.replace("7xTune-v1.2.3-release.apk", "7xTune-v1.2.3-with-Google-Cast.apk")))
 
         val brandedResponse = response.replace("7xTune-v1.2.3-release.apk", "7xTune-universal-gms.apk")
@@ -88,5 +110,16 @@ class UpdaterTest {
             "https://example.com/7xTune-universal-gms.apk",
             checkNotNull(Updater.parseKmpRelease(currentReleaseResponse)).assets.single().downloadUrl,
         )
+    }
+    @Test
+    fun verifiesUpdateDigestAndRejectsMismatchOrMalformedDigest() {
+        val digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        UpdateInstaller.verifySha256(digest, digest.uppercase())
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            UpdateInstaller.verifySha256(digest, "0".repeat(64))
+        }
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            UpdateInstaller.verifySha256("", digest)
+        }
     }
 }
