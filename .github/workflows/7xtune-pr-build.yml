@@ -119,11 +119,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Keep correctness tests available without charging every PR build another
-  # test compilation/execution pass (historically about 5m 40s).
+  # Run correctness tests on code PR branches and opt-in workflow_dispatch runs.
+  # Documentation-only PRs are already skipped via paths-ignore above.
   unit-tests:
-    # Navigation and Library integration PRs run tests; other PRs keep the quota-saving opt-in path.
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && (github.head_ref == 'integration/transition-and-library-fixes' || github.head_ref == 'redesign/library-experience')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_unit_tests) || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'fix/') || startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'feature/') || startsWith(github.head_ref, 'security/') || startsWith(github.head_ref, 'ci/') || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'redesign/'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -140,7 +139,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          cache-read-only: false
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Run GMS and InnerTube unit tests
         shell: bash
