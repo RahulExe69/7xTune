@@ -759,13 +759,9 @@ class ListenTogetherManager
             if (savedState != null) {
                 Timber.tag(TAG).d("Restoring mute state on leave: was muted=$savedState, currently muted=${connection.isMuted.value}")
                 connection.setMuted(savedState)
-            } else {
-                // No saved state means we never properly saved (e.g., player wasn't ready on join)
-                // In this case, if currently muted, unmute as a fallback
-                if (connection.isMuted.value) {
-                    Timber.tag(TAG).d("No saved mute state on leave, unmuting player as fallback")
-                    connection.setMuted(false)
-                }
+            } else if (muteForcedByPreference && connection.isMuted.value) {
+                Timber.tag(TAG).d("No saved mute state on leave, unmuting previously forced mute")
+                connection.setMuted(false)
             }
 
             previousMuteState = null

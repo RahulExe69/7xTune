@@ -88,6 +88,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
+                <data android:host="7xtune.vercel.app" />
                 <data android:host="metrolist.cc" />
                 <data android:pathPrefix="/listen" />
             </intent-filter>
