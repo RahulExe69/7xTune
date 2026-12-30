@@ -1,6 +1,9 @@
 package com.metrolist.music.viewmodels
 
+import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.YTItem
+import com.metrolist.innertube.pages.HomePage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -94,4 +97,69 @@ class PersonalRecommendationEngineTest {
         assertEquals(result.map { it.id }.distinct(), result.map { it.id })
         assertTrue(result.take(2).map { it.id } == listOf("p1", "p2"))
     }
+
+    @Test
+    fun noHistoryFallback_prefersQuickPicksSectionSongsEvenIfMixed() {
+        val sections =
+            listOf(
+                section("Trending", listOf(song("t1"), song("t2"))),
+                section("Quick picks", listOf(album("a1"), song("q1"), song("q2"), song("q1"))),
+            )
+
+        val result =
+            PersonalQuickPicksEngine.buildNoHistoryFallback(
+                homePageSections = sections,
+                localizedQuickPicksTitle = "Sélection rapide",
+                limit = 20,
+            )
+
+        assertEquals(listOf("q1", "q2"), result.map { it.id })
+    }
+
+    @Test
+    fun noHistoryFallback_usesSongOnlySectionsBeforeMixedSections() {
+        val sections =
+            listOf(
+                section("Mixed picks", listOf(album("a1"), song("m1"))),
+                section("Trending songs", listOf(song("s1"), song("s2"))),
+                section("Another mixed", listOf(song("s2"), song("m2"), album("a2"))),
+            )
+
+        val result =
+            PersonalQuickPicksEngine.buildNoHistoryFallback(
+                homePageSections = sections,
+                localizedQuickPicksTitle = "Quick picks",
+                limit = 3,
+            )
+
+        assertEquals(listOf("s1", "s2", "m1"), result.map { it.id })
+    }
+
+    @Test
+    fun noHistoryFallback_returnsEmptyWhenHomeHasNoSongs() {
+        val sections = listOf(section("Albums", listOf(album("a1"))))
+
+        val result = PersonalQuickPicksEngine.buildNoHistoryFallback(sections)
+
+        assertTrue(result.isEmpty())
+    }
+
+    private fun section(title: String, items: List<YTItem>) =
+        HomePage.Section(
+            title = title,
+            label = null,
+            thumbnail = null,
+            endpoint = null,
+            items = items,
+        )
+
+    private fun album(id: String) =
+        AlbumItem(
+            browseId = id,
+            playlistId = id,
+            title = id,
+            artists = emptyList(),
+            year = null,
+            thumbnail = "",
+        )
 }

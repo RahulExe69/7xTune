@@ -7,7 +7,9 @@
  */
 package com.metrolist.music.viewmodels
 
+import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
+import com.metrolist.innertube.pages.HomePage
 import kotlin.random.Random
 
 internal object PersonalQuickPicksEngine {
@@ -88,4 +90,49 @@ internal object PersonalQuickPicksEngine {
 
         return result.take(limit)
     }
+
+    /**
+     * Deterministic fallback for fresh installs/accounts with no local listening history.
+     * Prefers songs from a Home "Quick picks" section, then song-only sections, then any Home songs.
+     */
+    fun buildNoHistoryFallback(
+        homePageSections: List<HomePage.Section>,
+        localizedQuickPicksTitle: String = "Quick picks",
+        limit: Int = 20,
+    ): List<SongItem> {
+        if (limit <= 0 || homePageSections.isEmpty()) return emptyList()
+
+        val quickPicksKeys =
+            buildSet {
+                localizedQuickPicksTitle.normalizedKey().takeIf { it.isNotEmpty() }?.let(::add)
+                add("quick picks")
+            }
+
+        val quickPicksSectionSongs =
+            homePageSections
+                .filter { it.title.normalizedKey() in quickPicksKeys }
+                .flatMap { it.items.filterIsInstance<SongItem>() }
+                .distinctBy { it.id }
+
+        if (quickPicksSectionSongs.isNotEmpty()) {
+            return quickPicksSectionSongs.take(limit)
+        }
+
+        val songOnlySectionSongs =
+            homePageSections
+                .filter { section -> section.items.isNotEmpty() && section.items.all { it is SongItem } }
+                .flatMap { it.items.filterIsInstance<SongItem>() }
+
+        val allSongs = homePageSections.flatMap { it.items.filterIsInstance<SongItem>() }
+
+        return (songOnlySectionSongs + allSongs)
+            .distinctBy { it.id }
+            .take(limit)
+    }
+
+    private fun String.normalizedKey(): String =
+        lowercase()
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
 }
